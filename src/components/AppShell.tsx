@@ -1,0 +1,113 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { ThemeProvider, useTheme } from '../theme/ThemeContext';
+import { NAV_ITEMS, navHref, type RouteId } from '../app/router';
+import { BrandMark, Icon } from './Icons';
+
+interface AppShellProps {
+  active: RouteId;
+  children: ReactNode;
+}
+
+const SIDEBAR_KEY = 'tedi_cde_sidebar';
+
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_KEY) === 'collapsed';
+  } catch {
+    return false;
+  }
+}
+
+function Sidebar({
+  active,
+  collapsed,
+  onToggleCollapsed,
+}: {
+  active: RouteId;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+}) {
+  const { theme, toggleTheme } = useTheme();
+  const themeLabel = theme === 'light' ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng';
+  const collapseLabel = collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng';
+  return (
+    <aside id="app-sidebar" className="sidebar" aria-label="Điều hướng chính">
+      <div className="sidebar__top">
+        <a className="sidebar__brand" href={navHref('du-an')} aria-label="TEDI CDE – về dashboard dự án">
+          <BrandMark size={30} />
+          <span className="brand__name">TEDI CDE</span>
+        </a>
+      </div>
+      <nav className="sidebar__nav" aria-label="Mục chính">
+        <ul className="sidebar__list">
+          {NAV_ITEMS.map((item) => {
+            const isActive = active === item.id;
+            return (
+              <li key={item.id}>
+                <a
+                  href={navHref(item.id)}
+                  className={`sidebar__link${isActive ? ' is-active' : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  title={item.label}
+                >
+                  <Icon name={item.icon} size={17} />
+                  <span className="sidebar__label">{item.label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <div className="sidebar__actions">
+        <button
+          type="button"
+          className="sidebar__tool"
+          onClick={toggleTheme}
+          aria-label={themeLabel}
+          title={themeLabel}
+        >
+          <Icon name={theme === 'light' ? 'moon' : 'sun'} size={17} />
+        </button>
+        <button
+          type="button"
+          className="sidebar__tool sidebar__tool--collapse"
+          onClick={onToggleCollapsed}
+          aria-label={collapseLabel}
+          aria-expanded={!collapsed}
+          aria-controls="app-sidebar"
+          title={collapseLabel}
+        >
+          <Icon name={collapsed ? 'chevronsRight' : 'chevronsLeft'} size={17} />
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+export function AppShell({ active, children }: AppShellProps) {
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_KEY, collapsed ? 'collapsed' : 'expanded');
+    } catch {
+      /* bộ nhớ cục bộ không khả dụng: chỉ giữ trạng thái trong phiên */
+    }
+  }, [collapsed]);
+
+  return (
+    <ThemeProvider>
+      <div className={`app-shell${collapsed ? ' is-sidebar-collapsed' : ''}`}>
+        <a className="skip-link" href="#main-content">
+          Bỏ qua điều hướng
+        </a>
+        <Sidebar active={active} collapsed={collapsed} onToggleCollapsed={() => setCollapsed((value) => !value)} />
+        <div className="app-frame">
+          <main className="app-main" id="main-content">
+            {children}
+          </main>
+        </div>
+      </div>
+    </ThemeProvider>
+  );
+}

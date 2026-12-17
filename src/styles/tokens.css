@@ -1,0 +1,193 @@
+/* Hallmark · v2.0.0 · theme: custom "Bàn điều độ giấy kỹ thuật" · genre: modern-minimal · scope: app
+ * hallmarks: token-only colour, sidebar sáng để tối ưu không gian, mono cho số đo, không dùng màu đen
+ * waive 24b: nhịp 6/10/14/18/22px cố ý cho mật độ bảng điều độ
+ * built: TEDI CDE dashboard · redesigned 2026-12-16 (sidebar sáng, bảng màu xanh kỹ thuật, bỏ nền mực) */
+
+/* Lớp token: Astryx (reset + component CSS + theme neutral) rồi ghi đè màu/surface cho TEDI CDE.
+   Thuộc tính data-astryx-theme="neutral" nằm trên <html> (index.html). */
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  /* ---------- Phông chữ ---------- */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-3xl: 30px;
+  --text-figure: 28px;
+  --text-stat: 36px;
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-body: 1.5;
+
+  /* ---------- Màu nền / chữ (bản sáng: giấy kỹ thuật xanh lạnh, mực xanh đậm thay cho đen) ---------- */
+  --color-page: #edf1f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f7fb;
+  --color-surface-3: #e3e9f2;
+  --color-ink: #1e2d48;
+  --color-ink-2: #37496a;
+  --color-muted: #5b6c86;
+  --color-rule: #d5deeb;
+  --color-rule-strong: #b0bfd4;
+  --color-bar: #6f8fbd;
+
+  --color-accent: #c2410c;
+  --color-accent-hover: #9a3412;
+  --color-accent-soft: #fdebe2;
+  --color-accent-border: #f3c3ab;
+  --color-accent-ink: #ffffff;
+  --color-on-accent: var(--color-accent-ink);
+  --color-accent-soft-fg: #9a3412;
+  --color-backdrop: rgba(20, 35, 64, 0.45);
+  --color-focus: #c2410c;
+  --color-selection: #f9d7c4;
+
+  /* ---------- Màu trạng thái ngữ nghĩa (chỉ dùng cho badge, thanh, ô ma trận) ---------- */
+  --status-ok-fg: #14683b;
+  --status-ok-bg: #e3f3ea;
+  --status-ok-border: #b4dfc5;
+  --status-ok-bar: #1f8a52;
+  --status-warn-fg: #8a4a08;
+  --status-warn-bg: #fcefd8;
+  --status-warn-border: #efd2a0;
+  --status-warn-bar: #cf7d12;
+  --status-danger-fg: #a11f15;
+  --status-danger-bg: #fbe7e3;
+  --status-danger-border: #efbdb5;
+  --status-danger-bar: #c8372b;
+  --status-neutral-fg: #46556a;
+  --status-neutral-bg: #e9edf2;
+  --status-neutral-border: #cfd7e2;
+  --status-neutral-bar: #8090a4;
+
+  /* ---------- Dải "cần chú ý": nền giấy cam nhạt, không nền đen ---------- */
+  --band-bg: #fdf1e8;
+  --band-border: #f3cdb4;
+  --band-ink: #55270d;
+  --band-muted: #8a5a3d;
+  --band-surface: #ffffff;
+  --band-surface-hover: #fffaf5;
+  --band-rule: #f1d5c2;
+  --band-rule-strong: #e0ab85;
+  --band-amber: #b45309;
+  --band-danger: #a11f15;
+  --band-warn: #8a4a08;
+
+  /* ---------- Biểu đồ ---------- */
+  --chart-plan: #8b9bb2;
+  --chart-actual: #1f55b8;
+  --chart-forecast: #c2410c;
+  --chart-pass: #b45309;
+  --chart-grid: #e2e8f1;
+  --chart-axis: #5b6c86;
+  --chart-crosshair: #9fb1c9;
+  --chart-actual-soft: #e6eefb;
+  --chart-forecast-zone: #fcf3ec;
+  --chart-halo: #d6e4fa;
+
+  /* ---------- Khoảng cách / bo góc / bóng ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  --shadow-pop: 0 24px 60px -20px rgba(20, 40, 80, 0.3);
+  --sidebar-w: 248px;
+
+  --dur-micro: 120ms;
+  --dur-short: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-theme="dark"] {
+  --color-page: #17191d;
+  --color-surface: #1f2228;
+  --color-surface-2: #282c34;
+  --color-surface-3: #333842;
+  --color-ink: #f1f2f5;
+  --color-ink-2: #cdd2da;
+  --color-muted: #9aa2ae;
+  --color-rule: #353a44;
+  --color-rule-strong: #525a68;
+  --color-bar: #8ea3be;
+
+  --color-accent: #f58a4c;
+  --color-accent-hover: #fba875;
+  --color-accent-soft: #3b2518;
+  --color-accent-border: #70442c;
+  --color-accent-ink: #1b0e06;
+  --color-accent-soft-fg: #ffcdb4;
+  --color-backdrop: rgba(8, 9, 12, 0.64);
+  --color-focus: #f8a672;
+  --color-selection: #4f2d1c;
+
+  --status-ok-fg: #86e0a9;
+  --status-ok-bg: #0f2d1f;
+  --status-ok-border: #215940;
+  --status-ok-bar: #46c98a;
+  --status-warn-fg: #ffd07e;
+  --status-warn-bg: #342810;
+  --status-warn-border: #5e4718;
+  --status-warn-bar: #efab41;
+  --status-danger-fg: #ffa89c;
+  --status-danger-bg: #3c1915;
+  --status-danger-border: #6f2d26;
+  --status-danger-bar: #f56b5c;
+  --status-neutral-fg: #c1c8d3;
+  --status-neutral-bg: #262b33;
+  --status-neutral-border: #3d4552;
+  --status-neutral-bar: #8b96a8;
+
+  --band-bg: #2e2015;
+  --band-border: #5f4028;
+  --band-ink: #ffe0cb;
+  --band-muted: #d6b195;
+  --band-surface: #3a291a;
+  --band-surface-hover: #453120;
+  --band-rule: #523823;
+  --band-rule-strong: #7c5438;
+  --band-amber: #f7bb64;
+  --band-danger: #ffa89c;
+  --band-warn: #ffd07e;
+
+  --chart-plan: #8f96a2;
+  --chart-actual: #8cb4ee;
+  --chart-forecast: #f58f58;
+  --chart-pass: #f2c375;
+  --chart-grid: #2d323b;
+  --chart-axis: #9aa2ae;
+  --chart-crosshair: #5b6473;
+  --chart-actual-soft: #252d3a;
+  --chart-forecast-zone: #2a2521;
+  --chart-halo: #2d3f58;
+
+  --shadow-pop: 0 24px 60px -18px rgba(4, 5, 8, 0.62);
+}

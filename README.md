@@ -1,0 +1,121 @@
+# TEDI CDE · Dashboard chỉ số vận hành (bản minh họa)
+
+Bản dựng giao diện dashboard theo bộ tài liệu phân tích chỉ số quản lý TEDI CDE (7 chỉ số vận hành KPI-01…KPI-07, ma trận điều hành Tổng công ty, mockup tuần 51/2026). Toàn bộ số liệu hiển thị được tính từ bản ghi gốc bằng cùng một hàm, nên mọi drill-down đều khớp 100% với thẻ chỉ số (UAT-12).
+
+## Chạy nhanh
+
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5180
+npm test           # 16 test node:test trên domain, fixture và xuất báo cáo
+npm run lint       # oxlint
+npm run build      # tsc -b && vite build -> dist/
+```
+
+Yêu cầu Node ≥ 22 (đã chạy và kiểm chứng trên Node 24). Cổng dev 5180; `/api` được proxy về `http://localhost:5290` khi nối backend.
+
+## Phạm vi đã xây dựng
+
+| Tuyến (`#/…`) | Trạng thái | Nội dung |
+| --- | --- | --- |
+| `#/du-an` | Hoàn chỉnh | Dashboard dự án: 7 thẻ KPI có ngưỡng/màu, S-curve MIDP + dự báo, cổng kiểm soát G1/G4/G5/G6 + Issue, hồ sơ theo cổng C1–C9, Pareto lý do trả lại, danh sách hồ sơ cần xử lý, lọc kỳ (`ky`) / bộ môn (`mon`), drill-down (`kpi`), xuất báo cáo tuần HTML |
+| `#/tong-cong-ty` | Hoàn chỉnh | Dashboard điều hành: 4 thẻ tổng hợp, ma trận 7 chỉ số × 6 dự án (tô màu theo ngưỡng), hàng đợi theo trung tâm, xu hướng 8 tuần, drill từ thẻ/tế bào ma trận, xuất CSV ma trận |
+| `#/dinh-nghia-chi-so` | Hoàn chỉnh | 7 phiếu định nghĩa chỉ số: công thức, ngưỡng, đích khoan sâu, chủ sở hữu, tần suất |
+| `#/cong-viec-cua-toi` | Hoàn chỉnh | Công việc của tôi (My Tasks) theo vai trò minh họa `KS_TH · TT Cầu`: 4 thẻ tóm tắt (quá hạn, chờ xử lý, bị trả lại, vấn đề được giao), hàng đợi hợp nhất có tìm kiếm nhanh (bỏ dấu), chip lọc theo loại (chip đếm 0 bị vô hiệu) + lọc bộ môn/cổng (chỉ liệt kê cổng có dữ liệu) + sắp xếp (bấm tiêu đề cột; trên mobile dùng dropdown Sắp xếp trong khay "Bộ lọc" thu gọn), phân trang chọn 10/15/25/50 dòng mỗi trang (Trước/Sau), cột Trạng thái gộp badge theo loại (Vấn đề quá hạn/đang mở, Chờ xử lý dùng tông cảnh báo), cột Thời gian xử lý (giá trị dạng ngày kèm "Trả lại dd/mm/yyyy" cho hồ sơ trả lại), chip vai trò ghi rõ "Kỹ sư thiết kế · TT Cầu", tiêu đề bảng cột dính khi cuộn ở màn rộng, bấm thẻ/dòng mở bản ghi gốc |
+| `#/chat-luong-mo-hinh` | Hoàn chỉnh | Bảng theo dõi chất lượng mô hình (S9): 4 thẻ tóm tắt (đặt tên/siêu dữ liệu, IFC đạt quy tắc TEDI-CS, lỗi chặn/1.000 đối tượng, vấn đề mở), chất lượng theo bộ môn, bộ quy tắc, file IFC lỗi chặn, hồ sơ bị chặn khi nộp; ghi rõ va chạm/TEDI-CS thuộc 2027 |
+| `#/tim-kiem` | Hoàn chỉnh | Tìm kiếm toàn cục 217 bản ghi (hồ sơ nộp 125, bị trả lại 32, quá hạn 6, mô hình IFC 31, issue 23): lọc theo loại, bộ môn, cổng kiểm soát; kết quả hiển thị từng lô 20, bấm dòng mở bản ghi gốc |
+
+Điểm nhấn tương tác:
+
+- **Drill-down**: bấm mọi thẻ KPI, thanh cổng C1–C9, thanh lý do trả lại, dòng ngoại lệ, thẻ tổng hợp, hàng đợi trung tâm hoặc tế bào ma trận đều mở hộp thoại giữa màn hình (modal rộng tới 1320px) hiển thị trọn bảng bản ghi gốc không cần cuộn ngang; bấm dòng xem chi tiết từng bản ghi; tìm kiếm trong danh sách; xuất CSV danh sách đang xem.
+- **Lọc**: kỳ báo cáo (Tuần 51/2026, 50/2026, 49/2026 — delta so kỳ trước được tính lại), bộ môn (Tất cả, Cầu, Đường, Hầm — tổng 3 bộ môn bằng "tất cả"). Bộ lọc lưu trên URL, chia sẻ được link.
+- **Xuất**: nút "Xuất báo cáo tuần" tải file HTML độc lập, sẵn sàng in A4; "Xuất CSV ma trận" tải ma trận điều hành.
+- **Giao diện "Bàn điều độ giấy kỹ thuật"**: sidebar sáng thu gọn được (72px, nhớ trạng thái trong `localStorage`; thành thanh trên cuộn ngang khi màn < 960px), hai nút icon ở đáy sidebar (đổi nền, thu gọn), bỏ truyền thuyết badge trùng lặp và các câu chú thích nhỏ; bảng màu xanh kỹ thuật không dùng màu đen, dải "Cần chú ý trong tuần này" nền cam nhạt (sinh từ trạng thái KPI), bảng chỉ số 7 ô gọn (mã + badge, tên, giá trị mono lớn, diễn giải/ngưỡng, thước so với ngưỡng, số bản ghi khoan được), cổng C1–C9 chia 2 cột trên màn rộng; các panel ghép bằng đường kẻ mảnh không đổ bóng; tiêu đề không kèm câu mô tả nhỏ. Trang dự án rút từ ~2530px xuống ~1710px ở 1440×900 (KPI, biểu đồ và trạng thái nằm gọn trong màn đầu). Biểu đồ dùng chuẩn chung (đường cong mượt, vùng dự báo, cờ mốc, tooltip khi rê, nhãn trục đọc được cả trên điện thoại). Sáng/tối (lưu `localStorage`, nền tối than khói trung tính `#17191d`, surface `#1f2228`), responsive 1440 / 1280 / 1024 / 390, bàn phím (Esc đóng hộp thoại, focus trap, `aria-current`, `aria-label`), không biểu đồ tròn, không xếp hạng cá nhân.
+
+## Cấu trúc mã nguồn
+
+```
+src/
+  domain/            # Thuần logic, không phụ thuộc React
+    types.ts         # Kiểu dữ liệu: bản ghi gốc, view dashboard, KpiRepository
+    kpiDefinitions.ts# Định nghĩa KPI-01…07, cổng C1–C9, nhãn bộ môn, lý do R01–R05
+    evaluate.ts      # Tính KPI, ngưỡng/màu, S-curve + dự báo, gate queue, Pareto, drill map
+    pages.ts         # Dựng view cho Công việc của tôi, Chất lượng mô hình (S9), chỉ mục Tìm kiếm
+    evaluate.test.mjs
+    pages.test.mjs   # Khóa bất biến UAT-12 cho 3 trang bổ sung
+  data/
+    repository.ts    # Điểm chọn nguồn dữ liệu duy nhất
+    mock/fixtures.ts # Bản ghi gốc mô phỏng 3 kỳ, 6 dự án điều hành
+    mock/mockRepository.ts
+    httpRepository.ts# Adapter HTTP cùng interface KpiRepository
+  lib/
+    exportReport.ts  # Dựng HTML báo cáo tuần, CSV (dấu ; + BOM cho Excel tiếng Việt)
+    exportReport.test.mjs
+  app/               # Router hash đơn giản (useHashRoute, parseHash, buildHash)
+  hooks/useAsyncData.ts
+  theme/ThemeContext.tsx
+  components/        # AppShell (sidebar + khung nội dung), ui/ (Drawer, SelectField, Panel, StatusBadge, States),
+                     # charts/ (SVG thuần), dashboard/ (AttentionBand, KpiCard dạng dòng sổ, GateFlowPanel, ReturnReasonPanel, DrilldownDrawer)
+  pages/             # ProjectDashboardPage, ExecutiveDashboardPage, MyTasksPage, SearchPage, ModelQualityPage, DefinitionsPage
+  styles/
+    tokens.css       # Token Astryx (reset, astryx.css, theme-neutral) + token chữ/màu/khoảng cách TEDI
+    app.css          # Bố cục và thành phần
+```
+
+## Nguyên tắc dữ liệu: một nguồn, mọi số đều khoan được
+
+`buildProjectView(dataset, prevDataset, discipline)` và `buildExecutiveView(dataset)` trong `src/domain/evaluate.ts` là nơi duy nhất sinh ra cả giá trị thẻ KPI lẫn các danh sách drill-down từ cùng mảng bản ghi gốc (`ProjectDataset`). Vì vậy không có số nào được viết cứng trên giao diện. `src/domain/evaluate.test.mjs` khóa bất biến này, ví dụ:
+
+- KPI-01 82% ⇒ 22 hồ sơ, 18 đúng hạn, 4 trễ (7/4/2/1 ngày) — đúng tập bản ghi của drill.
+- KPI-04 1,6 vòng ⇒ 25 hồ sơ phát hành, 7 hồ sơ ≥ 3 vòng.
+- KPI-07 2,8 lỗi/1.000 đối tượng ⇒ 31 mô hình IFC, 270 lỗi / 96.500 đối tượng.
+- Bộ lọc bộ môn: 14 + 5 + 3 bản ghi đúng hạn = 22 bản ghi "tất cả".
+
+## Thay lớp mock bằng API thật
+
+1. Trong `src/data/repository.ts`, đổi một dòng:
+
+   ```ts
+   import { HttpKpiRepository } from './httpRepository.ts';
+   export const kpiRepository: KpiRepository = new HttpKpiRepository(
+     import.meta.env.VITE_API_BASE ?? '',
+   );
+   ```
+
+2. Backend cung cấp 7 endpoint (cùng kiểu trả về đã định nghĩa trong `src/domain/types.ts`):
+
+   | Endpoint | Trả về |
+   | --- | --- |
+   | `GET /api/v1/dashboard/periods` | `PeriodOption[]` — `{ id, label, prevLabel, updatedAt, currentWeekIndex }` |
+   | `GET /api/v1/dashboard/disciplines` | `DisciplineOption[]` — `{ id: 'ALL' \| 'CAU' \| 'DUONG' \| 'HAM', label }` |
+   | `GET /api/v1/dashboard/project?period={id}&discipline={ALL\|CAU\|DUONG\|HAM}` | `ProjectDashboardView` |
+   | `GET /api/v1/dashboard/executive?period={id}` | `ExecutiveDashboardView` |
+   | `GET /api/v1/dashboard/my-tasks?period={id}` | `MyTasksView` |
+   | `GET /api/v1/dashboard/model-quality?period={id}` | `ModelQualityView` |
+   | `GET /api/v1/dashboard/search?period={id}` | `SearchView` |
+
+3. Khi dev, Vite proxy `/api` về `http://localhost:5290` (xem `vite.config.ts`). Giao diện tự hiển thị spinner/khung xương khi tải và thông báo lỗi kèm nút thử lại khi máy chủ lỗi.
+
+Lưu ý: `ProjectDashboardView` và `ExecutiveDashboardView` chứa sẵn cả `drill` (dữ liệu danh sách cho hộp thoại khoan sâu) để màn hình hoạt động đầy đủ với một lần gọi; nếu backend muốn tách truy vấn drill-down, có thể thêm phương thức vào `KpiRepository` mà không đổi các trang.
+
+## Quy ước giao diện
+
+- **Thiết kế lại 16/12/2026** theo hướng "Bàn điều độ giấy kỹ thuật" (áp dụng Hallmark, Impeccable, Astryx); sản phẩm ghi ở `PRODUCT.md`. Logic khoan sâu, lọc, xuất và lớp dữ liệu giữ nguyên. Bản tinh chỉnh sau phản hồi: sidebar sáng thay thanh trên, bỏ mọi mảng đen (dải cảnh báo nền cam nhạt, mực xanh `#1e2d48`, dark theme than khói trung tính `#17191d` / surface `#1f2228` thay cho xanh mực cũ vì quá ngả xanh), bỏ câu mô tả nhỏ dưới tiêu đề trang và tiêu đề panel. Chuẩn biểu đồ ở `DESIGN.md` mục 6.
+- **Tối ưu chiều cao trang dự án (16/12/2026)**: sổ KPI dạng dòng dài đổi thành bảng 7 ô `.kpi-board`/`.kpi-tile` (7 cột ở 1440px, 4 cột dưới 1400px, 3 cột dưới 760px, dưới 560px thành dòng hai tầng; caption trùng diễn giải tự ẩn), cổng C1–C9 gấp 2 cột, bảng ngoại lệ và đầu panel siết đệm. Chiều cao trang 1440px giảm còn ~1682px (từ ~2531px).
+- **Tối ưu riêng cho mobile (16/12/2026, ≤560px)**: chỉ trong `.page--project`, đổi thứ tự hiển thị bằng CSS `order` + `display: contents` cho `.sheet--overview` để biểu đồ S-curve lên ngay sau dải "Cần chú ý" (DOM và thứ tự tab giữ nguyên); đầu trang gói một hàng (select co đều, nút xuất chỉ còn icon), dải cảnh báo 4 dòng gọn, bảng KPI 7 dòng hai tầng, mỗi hồ sơ cần xử lý thành thẻ 2 dòng. Tại 390×844: biểu đồ nằm trọn trong màn hình đầu (đỉnh ~491px, khung 361px), chiều cao trang ~3243px (từ ~4086px); 360px ~3295px, không tràn ngang, không cắt tên/diễn giải.
+- Stack theo repo tham chiếu `duyphampc/BridgeComponentPositionFrontEnd`: React 19, Vite 8, TypeScript strict (`erasableSyntaxOnly`, `verbatimModuleSyntax`, import có đuôi `.ts/.tsx`), Astryx `@astryxdesign/core` + `@astryxdesign/theme-neutral` (`data-astryx-theme="neutral"`), oxlint.
+- Phông: **Inter** (toàn bộ giao diện, tiêu đề; hỗ trợ tiếng Việt) và **Geist Mono** (mọi số, mã KPI, mã hồ sơ, ngày tháng); khai báo token `--font-sans`, `--font-mono` trong `src/styles/tokens.css` và nạp từ Google Fonts trong `index.html`.
+- Thang chữ 11 / 12 / 13 / 14 / 15 / 17 / 20 / 26 / 28 / 36 px; trọng lượng 400 / 500 / 600 / 700; mọi số dùng `font-variant-numeric: tabular-nums`.
+- Định dạng số theo `vi-VN` (dấu phẩy thập phân, dấu chấm hàng nghìn) qua `fmtNum`/`fmtPct`.
+- Màu trạng thái chỉ xuất hiện theo ngưỡng: `ok` (Đạt), `warn` (Cảnh báo), `danger` (Vượt ngưỡng / Vượt SLA), `neutral` (Đang đo nền — KPI-03, KPI-07 chưa đặt ngưỡng trong thí điểm). Accent cam TEDI chỉ dùng cho hành động chính, lựa chọn hiện tại và thanh Pareto; dải "Cần chú ý" dùng nền giấy cam nhạt.
+- Thước ngưỡng trong bảng chỉ số: mỗi `KpiView` có thêm `meter { value, max, threshold, higherIsBetter, caption }` (tính trong `src/domain/evaluate.ts`), nên thước luôn khớp công thức và trạng thái.
+- Biểu đồ là SVG thuần trong `src/components/charts/` (không thêm thư viện chart): đường cong monotone (`chart.ts`), lưới ngang 1px, một trục y, cờ mốc, vùng dự báo, tooltip khi rê và chú giải dùng chung (`.chart*`); `useChartWidth` đo bề rộng thật để chữ trục luôn đúng cỡ CSS trên mobile.
+- **Hộp thoại khoan sâu thay drawer bên (16/12/2026)**: bỏ drawer trượt phải 720px (bảng phải cuộn ngang, che mất cột); chuyển thành modal giữa màn hình rộng tới 1320px, bảng `width: 100%` tự xuống dòng nên hiển thị trọn 4–7 cột ở desktop (kiểm tra 1440px và 1280px: không cuộn ngang); dưới 641px modal toàn màn hình và mỗi dòng bảng thành thẻ `nhãn: giá trị`; khoá cuộn cả `html` lẫn `body` khi mở.
+- **Chuẩn thành phần dùng chung** ghi ở `DESIGN.md`: `SelectField` (listbox tự dựng, đủ bàn phím ↑ ↓ Home End Enter Esc, click ngoài đóng), `Checkbox` (lọc "Chỉ dòng cần chú ý" trong hộp thoại khoan sâu), `StatusBadge`, `Panel`, `Drawer` (modal khoan sâu), `States`, các lớp `.btn`, `.icon-btn`, `.cell-link`, `.data-table`; mọi trang dùng chung một bộ token, phông và kích thước điều khiển.
+
+## Giới hạn của bản minh họa
+
+- Toàn bộ dữ liệu là dữ liệu mẫu (đã bỏ chip "Dữ liệu minh họa" trên giao diện): tên dự án `[TÊN DỰ ÁN MẪU]`, 5 dự án A–F ở dashboard điều hành. Tế bào ma trận của dự án khác dự án mẫu chỉ xem được giá trị tổng hợp, drill sâu sẽ mở dashboard dự án mẫu.
+- Ngày làm việc hiển thị theo lịch làm việc TEDI; C7–C9 (Thẩm tra, Thẩm định, Phê duyệt) là thời gian chờ bên ngoài, không tính vào chỉ số đúng hạn nội bộ.
+- **Tinh chỉnh giao diện (16/12/2026)**: đổi phông toàn dự án sang Inter; thêm cụm "Cập nhật 09:20 · 16/12/2026" + nút làm mới (xoay icon, `useAsyncData` có `refresh`, tối thiểu 320ms phản hồi) ở đầu trang các trang chính; ma trận điều hành rút gọn "Đang đo nền" → "Đo nền", tăng chữ mã KPI/trạng thái lên 11px, giảm độ chói nền ô cảnh báo/vượt 22%; thanh ngang dùng `--color-bar` dịu hơn (`#6f8fbd`); thẻ tổng hợp thêm đơn vị nhỏ cạnh số ("6 dự án", "2 dự án", "165 hồ sơ") và nhãn "Đạt lần đầu KCS (TCT)"; thêm chuyển cảnh nhẹ `page-in` cho trang, phản hồi nhấn nút và transition đồng bộ (tôn trọng `prefers-reduced-motion`).
+- **Ba trang bổ sung (16/12/2026)**: Công việc của tôi, Chất lượng mô hình và Tìm kiếm dựng từ chính bộ bản ghi mô phỏng hiện có (`buildMyTasksView`, `buildModelQualityView`, `buildSearchView` trong `src/domain/pages.ts`) nên mọi con số khớp danh sách mở ra (UAT-12, có test riêng). Công việc của tôi dùng vai trò minh họa `KS_TH · TT Cầu` và ghi rõ phạm vi chỉ vị trí đó + quản lý trực tiếp; Chất lượng mô hình bám bảng theo dõi S9 (naming/metadata, IFC/TEDI-CS, issue) và ghi rõ clash/TEDI-CS thuộc 2027; Tìm kiếm gộp 217 bản ghi, lọc theo loại/bộ môn/cổng, mở bản ghi gốc dạng key–value. Không còn trang giữ chỗ.
