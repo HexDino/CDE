@@ -14,13 +14,14 @@ interface PositionsPageProps {
 
 const FALLBACK_PERIODS: PeriodOption[] = [{ id: '2026-T51', label: 'Tuần 51/2026' }];
 const LAST_ROLE_KEY = 'tedi_cde_role';
+const FALLBACK_ROLE = 'KS_TH';
 
-function readLastRole(): string | null {
+function readLastRole(): string {
   try {
     const value = window.localStorage.getItem(LAST_ROLE_KEY);
-    return value && POSITION_BY_CODE[value] ? value : null;
+    return value && POSITION_BY_CODE[value] ? value : FALLBACK_ROLE;
   } catch {
-    return null;
+    return FALLBACK_ROLE;
   }
 }
 
@@ -29,7 +30,9 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
   const periods = periodOptions.length > 0 ? periodOptions : FALLBACK_PERIODS;
   const periodId = params.ky && periods.some((p) => p.id === params.ky) ? params.ky : periods[0].id;
   const activeRoleCode = params.vt && POSITION_BY_CODE[params.vt] ? params.vt : null;
-  const [lastRoleCode, setLastRoleCode] = useState<string | null>(readLastRole);
+  const [lastRoleCode, setLastRoleCode] = useState<string>(readLastRole);
+  /* Mở web là hiện popup chọn vai trò; chọn xong mới đóng popup và mở dashboard. */
+  const [pickerOpen, setPickerOpen] = useState(true);
 
   const positionsState = useAsyncData(() => kpiRepository.getPositions({ periodId }), [periodId]);
   const projectState = useAsyncData(
@@ -46,11 +49,13 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
     } catch {
       /* bộ nhớ cục bộ không khả dụng: chỉ nhớ trong phiên */
     }
+    setPickerOpen(false);
     navigate('vi-tri', { ky: periodId, vt: code });
   };
 
-  const changeRole = () => {
-    navigate('vi-tri', { ky: periodId });
+  const openRolePicker = () => setPickerOpen(true);
+  const closeRolePicker = () => {
+    if (activeRoleCode) setPickerOpen(false);
   };
 
   const setPeriod = (value: string) => {
@@ -81,19 +86,9 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
   }
 
   const positions = positionsState.data;
-  const roleView = activeRoleCode
-    ? positions.roles.find((item) => item.role.code === activeRoleCode)
-    : undefined;
-
-  if (!roleView) {
-    return (
-      <RoleChooser
-        roles={positions.roles}
-        lastRoleCode={lastRoleCode}
-        onChoose={chooseRole}
-      />
-    );
-  }
+  const displayCode = activeRoleCode ?? (POSITION_BY_CODE[lastRoleCode] ? lastRoleCode : FALLBACK_ROLE);
+  const roleView =
+    positions.roles.find((item) => item.role.code === displayCode) ?? positions.roles[0];
 
   const dataError =
     (projectState.error && !projectState.data) ||
@@ -117,23 +112,35 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
   }
 
   return (
-    <RoleDashboard
-      roleView={roleView}
-      project={projectState.data}
-      exec={execState.data}
-      quality={qualityState.data}
-      periodId={periodId}
-      periods={periods}
-      updatedAt={positions.meta.updatedAt}
-      refreshing={
-        positionsState.refreshing ||
-        projectState.refreshing ||
-        execState.refreshing ||
-        qualityState.refreshing
-      }
-      onRefresh={refreshAll}
-      onPeriodChange={setPeriod}
-      onChangeRole={changeRole}
-    />
+    <>
+      <RoleDashboard
+        roleView={roleView}
+        project={projectState.data}
+        exec={execState.data}
+        quality={qualityState.data}
+        periodId={periodId}
+        periods={periods}
+        updatedAt={positions.meta.updatedAt}
+        refreshing={
+          positionsState.refreshing ||
+          projectState.refreshing ||
+          execState.refreshing ||
+          qualityState.refreshing
+        }
+        onRefresh={refreshAll}
+        onPeriodChange={setPeriod}
+        onChangeRole={openRolePicker}
+      />
+      {pickerOpen || !activeRoleCode ? (
+        <RoleChooser
+          roles={positions.roles}
+          activeCode={activeRoleCode}
+          lastRoleCode={lastRoleCode}
+          canClose={Boolean(activeRoleCode)}
+          onChoose={chooseRole}
+          onClose={closeRolePicker}
+        />
+      ) : null}
+    </>
   );
 }

@@ -5039,3 +5039,309 @@ p {
     gap: var(--space-2);
   }
 }
+
+/* ---------- Popup chọn vai trò ---------- */
+
+.role-picker-root {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.role-picker-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--color-backdrop);
+  backdrop-filter: blur(6px);
+  animation: role-picker-fade var(--dur-short) var(--ease-out);
+}
+
+.role-picker {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  max-height: min(88vh, 880px);
+  overflow: hidden;
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  outline: none;
+  animation: role-picker-in var(--dur-short) var(--ease-out);
+}
+
+.role-picker__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.role-picker__head-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.role-picker__eyebrow {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--color-accent-soft-fg);
+}
+
+.role-picker__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.role-picker__lead {
+  margin: 0;
+  max-width: 78ch;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--color-ink-2);
+}
+
+.role-picker__close {
+  appearance: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+
+.role-picker__close:hover {
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+}
+
+.role-picker__close:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.role-picker__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.role-picker__controls .search {
+  flex: 1 1 260px;
+  max-width: 390px;
+}
+
+.role-picker__controls .role-filters {
+  padding-bottom: 0;
+}
+
+.role-picker__recent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--color-rule);
+  background: var(--color-accent-soft);
+  font-size: var(--text-xs);
+}
+
+.role-picker__recent-label {
+  font-weight: 600;
+  color: var(--color-accent-soft-fg);
+}
+
+.role-picker__recent-name {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.role-picker__recent .btn {
+  margin-left: auto;
+  background: var(--color-surface);
+}
+
+.role-picker__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-page);
+}
+
+.role-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.role-choice--compact {
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.role-choice--compact:hover {
+  border-color: var(--color-accent);
+  box-shadow: none;
+  transform: none;
+}
+
+.role-choice--compact .role-choice__name {
+  font-size: var(--text-sm);
+}
+
+.role-choice--compact .role-choice__mission {
+  font-size: var(--text-2xs);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.role-choice--compact .role-choice__foot {
+  padding-top: var(--space-1);
+}
+
+.role-choice--compact.is-current {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.role-choice--compact.is-current .role-choice__dash {
+  color: var(--color-accent-soft-fg);
+}
+
+.role-picker__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-surface);
+  font-size: var(--text-2xs);
+  color: var(--color-muted);
+}
+
+.role-picker__foot-count {
+  flex: none;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+@keyframes role-picker-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes role-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-picker,
+  .role-picker-backdrop {
+    animation: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  .role-picker__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .role-picker-root {
+    padding: var(--space-2);
+  }
+
+  .role-picker {
+    max-height: 94vh;
+    border-radius: var(--radius-lg);
+  }
+
+  .role-picker__head {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+
+  .role-picker__title {
+    font-size: var(--text-xl);
+  }
+
+  .role-picker__controls {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .role-picker__controls .search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .role-picker__recent {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .role-picker__recent .btn {
+    margin-left: 0;
+  }
+
+  .role-picker__body {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .role-picker__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .role-picker__foot {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .role-picker__foot-hint {
+    display: none;
+  }
+
+  .role-picker__foot-count {
+    margin-left: auto;
+  }
+}
