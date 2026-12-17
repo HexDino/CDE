@@ -7,7 +7,7 @@ Bản dựng giao diện dashboard theo bộ tài liệu phân tích chỉ số 
 ```bash
 npm install
 npm run dev        # http://127.0.0.1:5180
-npm test           # 23 test node:test trên domain, fixture và xuất báo cáo
+npm test           # 25 test node:test trên domain, fixture và xuất báo cáo
 npm run lint       # oxlint
 npm run build      # tsc -b && vite build -> dist/
 ```
@@ -22,7 +22,7 @@ Yêu cầu Node ≥ 22 (đã chạy và kiểm chứng trên Node 24). Cổng de
 | `#/tong-cong-ty` | Hoàn chỉnh | Dashboard điều hành: 4 thẻ tổng hợp, ma trận 7 chỉ số × 6 dự án (tô màu theo ngưỡng), hàng đợi theo trung tâm, xu hướng 8 tuần, drill từ thẻ/tế bào ma trận, xuất CSV ma trận |
 | `#/dinh-nghia-chi-so` | Hoàn chỉnh | 7 phiếu định nghĩa chỉ số: công thức, ngưỡng, đích khoan sâu, chủ sở hữu, tần suất |
 | `#/cong-viec-cua-toi` | Hoàn chỉnh | Công việc của tôi (My Tasks) theo vai trò minh họa `KS_TH · TT Cầu`: 4 thẻ tóm tắt (quá hạn, chờ xử lý, bị trả lại, vấn đề được giao), hàng đợi hợp nhất có tìm kiếm nhanh (bỏ dấu), chip lọc theo loại (chip đếm 0 bị vô hiệu) + lọc bộ môn/cổng (chỉ liệt kê cổng có dữ liệu) + sắp xếp (bấm tiêu đề cột; trên mobile dùng dropdown Sắp xếp trong khay "Bộ lọc" thu gọn), phân trang chọn 10/15/25/50 dòng mỗi trang (Trước/Sau), cột Trạng thái gộp badge theo loại (Vấn đề quá hạn/đang mở, Chờ xử lý dùng tông cảnh báo), cột Thời gian xử lý (giá trị dạng ngày kèm "Trả lại dd/mm/yyyy" cho hồ sơ trả lại), chip vai trò ghi rõ "Kỹ sư thiết kế · TT Cầu", tiêu đề bảng cột dính khi cuộn ở màn rộng, bấm thẻ/dòng mở bản ghi gốc |
-| `#/vi-tri` | Hoàn chỉnh | Dashboard theo vị trí: danh mục 24 mã vị trí (5 nhóm theo tài liệu), tìm kiếm/lọc nhóm, hồ sơ từng vị trí (phạm vi, chức danh ERP, quyền và nhiệm vụ, dashboard được giao), 4 thẻ số liệu khoan sâu từ bản ghi gốc (việc quá hạn, hồ sơ chờ tại cổng, vấn đề đang mở, hồ sơ bị trả lại), ma trận 8 dashboard theo vai trò, xuất CSV danh mục vị trí; đối chiếu bảng 25 role ERP–CDE (vai trò Chủ đầu tư ngoài hệ thống không tính vào 24 vị trí) |
+| `#/vi-tri` | Hoàn chỉnh | Cổng vào mặc định khi mở web: chọn vai trò trong 24 mã vị trí (5 nhóm theo tài liệu, tìm kiếm/lọc nhóm); chọn xong mở dashboard riêng của vai trò với **bố cục khối khác nhau cho từng vị trí** (16 loại khối: điều hành, ma trận dự án, xu hướng 8 tuần, hàng đợi trung tâm, 7 chỉ số dự án, S-curve, cổng C1–C9, lý do trả lại, chất lượng mô hình, bộ quy tắc IFC, vấn đề, bản ghi trong phạm vi, quyền/nhiệm vụ, dashboard liên quan…), số liệu lọc theo phạm vi vai trò và khoan sâu 100% ra bản ghi gốc; nút "Đổi vai trò" quay lại màn chọn; đối chiếu bảng 25 role ERP–CDE (vai trò Chủ đầu tư ngoài hệ thống không tính vào 24 vị trí) |
 | `#/chat-luong-mo-hinh` | Hoàn chỉnh | Bảng theo dõi chất lượng mô hình (S9): 4 thẻ tóm tắt (đặt tên/siêu dữ liệu, IFC đạt quy tắc TEDI-CS, lỗi chặn/1.000 đối tượng, vấn đề mở), chất lượng theo bộ môn, bộ quy tắc, file IFC lỗi chặn, hồ sơ bị chặn khi nộp; ghi rõ va chạm/TEDI-CS thuộc 2027 |
 | `#/tim-kiem` | Hoàn chỉnh | Tìm kiếm toàn cục 217 bản ghi (hồ sơ nộp 125, bị trả lại 32, quá hạn 6, mô hình IFC 31, issue 23): lọc theo loại, bộ môn, cổng kiểm soát; kết quả hiển thị từng lô 20, bấm dòng mở bản ghi gốc |
 

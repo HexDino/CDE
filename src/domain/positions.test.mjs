@@ -7,7 +7,9 @@ import {
   POSITION_ROLES,
   ROLE_DASHBOARDS,
   ROLE_DASHBOARD_BY_ID,
+  ROLE_LAYOUTS,
   positionName,
+  roleLayout,
 } from './roles.ts';
 import { buildProjectDataset } from '../data/mock/fixtures.ts';
 
@@ -60,6 +62,45 @@ test('position summaries match their drill-down rows (UAT-12)', () => {
         assert.ok(drill.rows.every((row) => String(row.id).length > 0));
       }
     }
+  }
+});
+
+test('every position has a distinct dashboard layout', () => {
+  const allowed = new Set([
+    'scoped',
+    'kpis',
+    'attention',
+    'scurve',
+    'gates',
+    'returns',
+    'exec',
+    'trend',
+    'queue',
+    'matrix',
+    'quality',
+    'rules',
+    'issues',
+    'records',
+    'permissions',
+    'links',
+  ]);
+  assert.equal(Object.keys(ROLE_LAYOUTS).length, 24);
+  const signatures = POSITION_ROLES.map((role) => {
+    const layout = roleLayout(role.code);
+    assert.ok(Array.isArray(ROLE_LAYOUTS[role.code]) && layout.length >= 3, `${role.code} thiếu bố cục`);
+    for (const block of layout) assert.ok(allowed.has(block), `${role.code} có khối lạ: ${block}`);
+    assert.equal(new Set(layout).size, layout.length, `${role.code} lặp khối`);
+    return layout.join('>');
+  });
+  assert.equal(new Set(signatures).size, 24);
+});
+
+test('silent positions still have a layout and permissions', () => {
+  const view = buildPositionsView(T51, T51.meta.periodLabel);
+  for (const item of view.roles) {
+    assert.ok(item.role.permissions.length > 0, item.role.code);
+    assert.ok(item.role.mission.length > 0, item.role.code);
+    assert.ok(item.role.scope.length > 0, item.role.code);
   }
 });
 

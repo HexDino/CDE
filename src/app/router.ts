@@ -14,10 +14,10 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
+  { id: 'vi-tri', label: 'Chọn vai trò', icon: 'roles' },
   { id: 'tong-cong-ty', label: 'Tổng quan Tổng công ty', icon: 'dashboard' },
   { id: 'du-an', label: 'Dự án', icon: 'folder' },
   { id: 'cong-viec-cua-toi', label: 'Công việc của tôi', icon: 'tasks' },
-  { id: 'vi-tri', label: 'Vị trí', icon: 'roles' },
   { id: 'tim-kiem', label: 'Tìm kiếm', icon: 'search' },
   { id: 'chat-luong-mo-hinh', label: 'Chất lượng mô hình', icon: 'quality' },
   { id: 'dinh-nghia-chi-so', label: 'Định nghĩa chỉ số', icon: 'book' },
@@ -25,7 +25,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 const ROUTE_IDS: readonly string[] = NAV_ITEMS.map((n) => n.id);
 
-export const DEFAULT_ROUTE: RouteId = 'du-an';
+export const DEFAULT_ROUTE: RouteId = 'vi-tri';
 
 export interface ParsedHash {
   route: RouteId;

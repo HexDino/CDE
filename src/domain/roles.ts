@@ -539,3 +539,54 @@ export function positionLabel(code: string): string {
   const name = RAW_ROLE_LABELS[code];
   return name ? `${code} · ${name}` : code;
 }
+
+export type RoleBlockId =
+  | 'scoped'
+  | 'kpis'
+  | 'attention'
+  | 'scurve'
+  | 'gates'
+  | 'returns'
+  | 'exec'
+  | 'trend'
+  | 'queue'
+  | 'matrix'
+  | 'quality'
+  | 'rules'
+  | 'issues'
+  | 'records'
+  | 'permissions'
+  | 'links';
+
+/* Mỗi vị trí có một bố cục khối riêng: thứ tự và tập khối khác nhau để nhìn là thấy
+   vai trò đó quan tâm chỉ số gì trước. 24 mảng dưới đây là 24 bố cục khác nhau. */
+export const ROLE_LAYOUTS: Record<string, readonly RoleBlockId[]> = {
+  TGD: ['exec', 'trend', 'matrix', 'queue', 'scoped'],
+  PTLT_QLCL: ['quality', 'returns', 'scoped', 'gates', 'links'],
+  QLHD: ['kpis', 'scurve', 'queue', 'records', 'links'],
+  QLCL: ['returns', 'quality', 'scoped', 'gates', 'rules'],
+  GDDH: ['scoped', 'exec', 'queue', 'trend', 'attention'],
+  CN_DA: ['kpis', 'attention', 'scurve', 'scoped', 'gates'],
+  CNKS: ['scoped', 'returns', 'kpis', 'permissions', 'links'],
+  CNTK: ['attention', 'kpis', 'returns', 'scurve', 'links'],
+  BIM_MGR: ['quality', 'rules', 'issues', 'scoped', 'links'],
+  LD_DVSX: ['queue', 'returns', 'scoped', 'records', 'permissions'],
+  TP_DVSX: ['scoped', 'queue', 'records', 'gates', 'returns'],
+  KCS_TT: ['gates', 'scoped', 'returns', 'issues', 'quality'],
+  PTLT_DVSX: ['records', 'quality', 'scoped', 'returns', 'permissions'],
+  CTTK: ['scoped', 'kpis', 'gates', 'returns', 'permissions'],
+  KS_TH: ['scoped', 'records', 'attention', 'returns', 'permissions'],
+  BIM_MODELER: ['issues', 'quality', 'rules', 'scoped', 'links'],
+  BIM_COORD: ['issues', 'rules', 'scoped', 'quality', 'queue'],
+  LD_TP: ['permissions', 'scoped', 'links'],
+  CNKS_TP: ['scoped', 'permissions', 'links'],
+  KS_TH_TP: ['permissions', 'records', 'scoped', 'links'],
+  THAM_TRA: ['records', 'scoped', 'permissions', 'returns'],
+  THAM_DINH: ['permissions', 'records', 'returns', 'scoped'],
+  CDE_ADMIN: ['queue', 'quality', 'trend', 'scoped', 'links'],
+  SEC_OFFICER: ['permissions', 'issues', 'scoped', 'queue', 'links'],
+};
+
+export function roleLayout(code: string): readonly RoleBlockId[] {
+  return ROLE_LAYOUTS[code] ?? ['scoped', 'permissions', 'links'];
+}

@@ -33,7 +33,7 @@ function Sidebar({
   return (
     <aside id="app-sidebar" className="sidebar" aria-label="Điều hướng chính">
       <div className="sidebar__top">
-        <a className="sidebar__brand" href={navHref('du-an')} aria-label="TEDI CDE – về dashboard dự án">
+        <a className="sidebar__brand" href={navHref('vi-tri')} aria-label="TEDI CDE – chọn vai trò để xem dashboard">
           <BrandMark size={30} />
           <span className="brand__name">TEDI CDE</span>
         </a>
