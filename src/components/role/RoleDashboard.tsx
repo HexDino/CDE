@@ -660,22 +660,6 @@ export function RoleDashboard({
         </div>
       </header>
 
-      <section className="role-hero" aria-label="Thông tin vai trò đang xem">
-        <span className="role-code" aria-hidden="true">
-          {role.code}
-        </span>
-        <div className="role-hero__body">
-          <p className="role-hero__mission">{role.mission}</p>
-          <div className="role-hero__tags">
-            <span className="chip">{role.scope}</span>
-            <span className="chip chip--scope">
-              Dashboard: {dashboards.map((dashboard) => dashboard.label).join(' · ')}
-            </span>
-            <span className="chip">Chức danh ERP: {role.erpRef}</span>
-          </div>
-        </div>
-      </section>
-
       <div className="role-grid">
         {layout.map((blockId) => (
           <div
