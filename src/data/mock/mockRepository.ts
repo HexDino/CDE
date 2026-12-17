@@ -8,6 +8,7 @@ import type {
 } from '../../domain/types.ts';
 import { buildExecutiveView, buildProjectView } from '../../domain/evaluate.ts';
 import { buildModelQualityView, buildMyTasksView, buildSearchView } from '../../domain/pages.ts';
+import { buildPositionsView } from '../../domain/positions.ts';
 import {
   PERIOD_IDS,
   PERIOD_META,
@@ -85,5 +86,10 @@ export const mockKpiRepository: KpiRepository = {
   async getSearchIndex({ periodId }) {
     const ds = datasetFor(periodId);
     return buildSearchView(ds, ds.meta.periodLabel);
+  },
+
+  async getPositions({ periodId }) {
+    const ds = datasetFor(periodId);
+    return buildPositionsView(ds, ds.meta.periodLabel);
   },
 };

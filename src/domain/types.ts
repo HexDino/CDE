@@ -501,6 +501,67 @@ export interface SearchView {
   records: SearchRecord[];
 }
 
+export interface PositionsView {
+  meta: ProjectDataset['meta'];
+  periodLabel: string;
+  roles: PositionRoleView[];
+}
+
+export type PositionGroupId = 'he-thong' | 'du-an' | 'don-vi' | 'chuong' | 'ngoai';
+
+export interface PositionGroupDef {
+  id: PositionGroupId;
+  label: string;
+  shortLabel: string;
+  description: string;
+}
+
+export type RoleDashboardId =
+  | 'dieu-hanh'
+  | 'trung-tam'
+  | 'du-an'
+  | 'chat-luong'
+  | 'bim'
+  | 'bo-mon'
+  | 'ca-nhan'
+  | 'van-hanh';
+
+export interface RoleDashboardDef {
+  id: RoleDashboardId;
+  label: string;
+  question: string;
+  content: string;
+  route?: string;
+  routeParams?: Record<string, string>;
+  routeLabel?: string;
+}
+
+export type PositionScopeKind = 'org' | 'quality' | 'own';
+
+export interface PositionRole {
+  code: string;
+  name: string;
+  group: PositionGroupId;
+  scope: string;
+  erpRef: string;
+  mission: string;
+  dashboards: RoleDashboardId[];
+  permissions: string[];
+  scoping: PositionScopeKind;
+  scopeCodes?: string[];
+  discipline?: Discipline;
+}
+
+export type PositionCategory = 'overdue' | 'pending' | 'issues' | 'returns';
+
+export type PositionSummary = Record<PositionCategory, number>;
+
+export interface PositionRoleView {
+  role: PositionRole;
+  summary: PositionSummary;
+  drill: Record<PositionCategory, DrilldownPayload>;
+}
+
 export interface KpiRepository {
   listPeriods(): Promise<PeriodOption[]>;
   listDisciplines(): Promise<DisciplineOption[]>;
@@ -509,4 +570,5 @@ export interface KpiRepository {
   getMyTasks(params: { periodId: string }): Promise<MyTasksView>;
   getModelQuality(params: { periodId: string }): Promise<ModelQualityView>;
   getSearchIndex(params: { periodId: string }): Promise<SearchView>;
+  getPositions(params: { periodId: string }): Promise<PositionsView>;
 }

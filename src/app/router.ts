@@ -2,6 +2,7 @@ export type RouteId =
   | 'tong-cong-ty'
   | 'du-an'
   | 'cong-viec-cua-toi'
+  | 'vi-tri'
   | 'tim-kiem'
   | 'chat-luong-mo-hinh'
   | 'dinh-nghia-chi-so';
@@ -9,13 +10,14 @@ export type RouteId =
 export interface NavItem {
   id: RouteId;
   label: string;
-  icon: 'dashboard' | 'folder' | 'tasks' | 'search' | 'quality' | 'book';
+  icon: 'dashboard' | 'folder' | 'tasks' | 'roles' | 'search' | 'quality' | 'book';
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: 'tong-cong-ty', label: 'Tổng quan Tổng công ty', icon: 'dashboard' },
   { id: 'du-an', label: 'Dự án', icon: 'folder' },
   { id: 'cong-viec-cua-toi', label: 'Công việc của tôi', icon: 'tasks' },
+  { id: 'vi-tri', label: 'Vị trí', icon: 'roles' },
   { id: 'tim-kiem', label: 'Tìm kiếm', icon: 'search' },
   { id: 'chat-luong-mo-hinh', label: 'Chất lượng mô hình', icon: 'quality' },
   { id: 'dinh-nghia-chi-so', label: 'Định nghĩa chỉ số', icon: 'book' },

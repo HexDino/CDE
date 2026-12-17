@@ -6,6 +6,7 @@ import type {
   ModelQualityView,
   MyTasksView,
   PeriodOption,
+  PositionsView,
   ProjectDashboardView,
   SearchView,
 } from '../domain/types.ts';
@@ -22,6 +23,7 @@ import type {
  *   GET {base}/api/v1/dashboard/my-tasks?period={id}
  *   GET {base}/api/v1/dashboard/model-quality?period={id}
  *   GET {base}/api/v1/dashboard/search?period={id}
+ *   GET {base}/api/v1/dashboard/positions?period={id}
  */
 export class HttpKpiRepository implements KpiRepository {
   private readonly baseUrl: string;
@@ -72,5 +74,10 @@ export class HttpKpiRepository implements KpiRepository {
   getSearchIndex(params: { periodId: string }): Promise<SearchView> {
     const qs = new URLSearchParams({ period: params.periodId });
     return this.getJson<SearchView>(`/api/v1/dashboard/search?${qs.toString()}`);
+  }
+
+  getPositions(params: { periodId: string }): Promise<PositionsView> {
+    const qs = new URLSearchParams({ period: params.periodId });
+    return this.getJson<PositionsView>(`/api/v1/dashboard/positions?${qs.toString()}`);
   }
 }

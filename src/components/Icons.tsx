@@ -26,6 +26,14 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />
     </>
   ),
+  roles: (
+    <>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" />
+      <circle cx="17.2" cy="9.2" r="2.3" />
+      <path d="M15.8 14.6a4.6 4.6 0 0 1 4.7 4.4" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />

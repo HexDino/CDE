@@ -2,9 +2,11 @@ import type {
   DashboardColumn,
   DrillRow,
   ExecutiveDashboardView,
+  PositionsView,
   ProjectDashboardView,
   StatusLevel,
 } from '../domain/types.ts';
+import { POSITION_GROUP_BY_ID, ROLE_DASHBOARD_BY_ID } from '../domain/roles.ts';
 import { KPI_DEFINITIONS, KPI_MAP } from '../domain/kpiDefinitions.ts';
 import { fmtNum } from '../domain/evaluate.ts';
 
@@ -240,6 +242,42 @@ export function downloadExecutiveMatrixCsv(view: ExecutiveDashboardView): void {
     ),
   ];
   const name = `ma-tran-kpi-${slugify(view.meta.periodLabel)}.csv`;
+  downloadText(name, `\ufeff${lines.join('\r\n')}`, 'text/csv');
+}
+
+export function downloadPositionsCsv(view: PositionsView): void {
+  const headers = [
+    'Mã vị trí',
+    'Vị trí',
+    'Nhóm',
+    'Phạm vi',
+    'Chức danh ERP',
+    'Dashboard được giao',
+    'Việc quá hạn',
+    'Hồ sơ chờ tại cổng',
+    'Vấn đề đang mở',
+    'Hồ sơ bị trả lại',
+  ];
+  const lines = [
+    headers.map(csvCell).join(';'),
+    ...view.roles.map(({ role, summary }) =>
+      [
+        role.code,
+        role.name,
+        POSITION_GROUP_BY_ID[role.group]?.label ?? role.group,
+        role.scope,
+        role.erpRef,
+        role.dashboards.map((id) => ROLE_DASHBOARD_BY_ID[id]?.label ?? id).join(', '),
+        summary.overdue,
+        summary.pending,
+        summary.issues,
+        summary.returns,
+      ]
+        .map(csvCell)
+        .join(';'),
+    ),
+  ];
+  const name = `danh-muc-vi-tri-${slugify(view.meta.periodLabel)}.csv`;
   downloadText(name, `\ufeff${lines.join('\r\n')}`, 'text/csv');
 }
 

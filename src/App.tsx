@@ -7,6 +7,7 @@ import { DefinitionsPage } from './pages/DefinitionsPage';
 import { ExecutiveDashboardPage } from './pages/ExecutiveDashboardPage';
 import { ModelQualityPage } from './pages/ModelQualityPage';
 import { MyTasksPage } from './pages/MyTasksPage';
+import { PositionsPage } from './pages/PositionsPage';
 import { ProjectDashboardPage } from './pages/ProjectDashboardPage';
 import { SearchPage } from './pages/SearchPage';
 
@@ -31,6 +32,9 @@ export default function App() {
       break;
     case 'cong-viec-cua-toi':
       content = <MyTasksPage periodOptions={periodOptions} />;
+      break;
+    case 'vi-tri':
+      content = <PositionsPage periodOptions={periodOptions} />;
       break;
     case 'tim-kiem':
       content = <SearchPage periodOptions={periodOptions} disciplineOptions={disciplineOptions} />;
