@@ -4,7 +4,6 @@ import { Icon } from '../Icons';
 import {
   POSITION_GROUPS,
   POSITION_GROUP_BY_ID,
-  ROLE_DASHBOARDS,
   ROLE_DASHBOARD_BY_ID,
   positionLabel,
 } from '../../domain/roles';
@@ -157,18 +156,9 @@ export function RoleChooser({
         ref={panelRef}
       >
         <header className="role-picker__head">
-          <div className="role-picker__head-main">
-            <span className="role-picker__eyebrow">
-              TEDI CDE · {roles.length} vị trí, {ROLE_DASHBOARDS.length} dashboard
-            </span>
-            <h2 id="role-picker-title" className="role-picker__title">
-              Chọn vai trò của bạn
-            </h2>
-            <p className="role-picker__lead">
-              Mỗi vai trò có một dashboard riêng, được sắp xếp khối và phạm vi số liệu khác nhau. Chọn vai trò để
-              mở dashboard tương ứng.
-            </p>
-          </div>
+          <h2 id="role-picker-title" className="role-picker__title">
+            Chọn vai trò của bạn
+          </h2>
           {canClose ? (
             <button
               type="button"
@@ -184,14 +174,14 @@ export function RoleChooser({
 
         <div className="role-picker__controls">
           <label className="search" htmlFor="role-picker-search">
-            <span className="visually-hidden">Tìm mã, tên vị trí, phạm vi</span>
+            <span className="visually-hidden">Tìm vai trò</span>
             <Icon name="search" size={15} className="search__icon" />
             <input
               ref={searchRef}
               id="role-picker-search"
               type="search"
               className="search__input"
-              placeholder="Tìm mã, tên vị trí, phạm vi…"
+              placeholder="Tìm vai trò…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -215,18 +205,18 @@ export function RoleChooser({
 
         {lastRole ? (
           <div className="role-picker__recent">
-            <span className="role-picker__recent-label">Xem gần đây</span>
+            <span className="role-picker__recent-label">Gần đây</span>
             <span className="role-picker__recent-name">{positionLabel(lastRole.code)}</span>
             <button type="button" className="btn btn--sm" onClick={() => onChoose(lastRole.code)}>
-              Mở lại vai trò này
               <Icon name="arrowRight" size={14} />
+              Mở lại
             </button>
           </div>
         ) : null}
 
         <div className="role-picker__body">
           {visible.length === 0 ? (
-            <p className="empty-inline">Không có vị trí nào phù hợp từ khóa và nhóm đang chọn.</p>
+            <p className="empty-inline">Không có vai trò nào phù hợp.</p>
           ) : (
             <div className="role-picker__grid" role="list" aria-label="Danh sách vai trò">
               {visible.map((item) => {
@@ -241,24 +231,16 @@ export function RoleChooser({
                     role="listitem"
                     className={`role-choice role-choice--compact${isActive ? ' is-current' : ''}${isRecent ? ' is-recent' : ''}`}
                     onClick={() => onChoose(role.code)}
-                    aria-label={`${role.code} · ${role.name}. ${primary?.label ?? ''}. ${role.scope}. Mở dashboard vai trò`}
+                    aria-label={`${role.code} · ${role.name}. ${primary?.label ?? ''}. Mở dashboard vai trò`}
                   >
                     <span className="role-choice__top">
                       <span className="role-choice__code">{role.code}</span>
                       <span className="role-choice__group">{POSITION_GROUP_BY_ID[role.group]?.shortLabel}</span>
                     </span>
                     <span className="role-choice__name">{role.name}</span>
-                    <span className="role-choice__mission">{role.mission}</span>
-                    <span className="role-choice__foot">
-                      <span className="role-choice__dash">{primary?.label ?? 'Chưa gán dashboard'}</span>
-                      <span className="role-choice__scope">{role.scope}</span>
-                    </span>
                     <span className="role-choice__bottom">
-                      <span className="role-choice__recent">
-                        {isActive ? 'Đang xem' : isRecent ? 'Xem gần đây' : ''}
-                      </span>
+                      <span className="role-choice__recent">{isActive ? 'Đang xem' : ''}</span>
                       <span className="role-choice__go" aria-hidden="true">
-                        Mở dashboard
                         <Icon name="arrowRight" size={14} />
                       </span>
                     </span>
@@ -270,12 +252,9 @@ export function RoleChooser({
         </div>
 
         <footer className="role-picker__foot">
-          <span className="role-picker__foot-hint">
-            {canClose
-              ? 'Chọn vai trò khác để chuyển dashboard, hoặc đóng để giữ vai trò hiện tại.'
-              : 'Chọn một vai trò để vào dashboard. Có thể đổi vai trò bất cứ lúc nào.'}
+          <span className="role-picker__foot-count tabular">
+            {visible.length} / {roles.length} vị trí
           </span>
-          <span className="role-picker__foot-count tabular">{visible.length} / {roles.length} vị trí</span>
         </footer>
       </div>
     </div>,

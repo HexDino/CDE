@@ -5078,10 +5078,10 @@ p {
 
 .role-picker__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-5) var(--space-5) var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--color-rule);
 }
 
@@ -5197,7 +5197,7 @@ p {
 
 .role-picker__grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
   align-items: stretch;
 }
@@ -5216,6 +5216,16 @@ p {
 
 .role-choice--compact .role-choice__name {
   font-size: var(--text-sm);
+}
+
+.role-choice--compact .role-choice__bottom {
+  margin-top: auto;
+  min-height: 16px;
+}
+
+.role-choice--compact .role-choice__go {
+  margin-left: auto;
+  gap: 0;
 }
 
 .role-choice--compact .role-choice__mission {
@@ -5242,7 +5252,7 @@ p {
 .role-picker__foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-5);
   border-top: 1px solid var(--color-rule);
@@ -5285,6 +5295,12 @@ p {
 }
 
 @media (max-width: 1040px) {
+  .role-picker__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
   .role-picker__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
