@@ -149,9 +149,8 @@ export function Icon({ name, size = 18, className }: IconProps) {
 
 export function BrandMark({ size = 30 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <rect width="64" height="64" rx="14" fill="#c04e17" />
-      <path d="M16 20h32v7H37v20h-10V27H16z" fill="#fff" />
-    </svg>
+    <span className="brandmark" style={{ width: size, height: size }}>
+      <img src={`${import.meta.env.BASE_URL}tedi-icon.png`} alt="" width={size} height={size} />
+    </span>
   );
 }

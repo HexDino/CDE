@@ -60,6 +60,8 @@
   --color-backdrop: rgba(20, 35, 64, 0.45);
   --color-focus: #c2410c;
   --color-selection: #f9d7c4;
+  --color-brand-plate: #ffffff;
+  --shadow-brand-plate: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 
   /* ---------- Màu trạng thái ngữ nghĩa (chỉ dùng cho badge, thanh, ô ma trận) ---------- */
   --status-ok-fg: #14683b;
