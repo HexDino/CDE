@@ -69,30 +69,61 @@ test('position summaries match their drill-down rows (UAT-12)', () => {
 test('every position has a distinct role-specific dashboard workspace', () => {
   const view = buildPositionsView(T51, T51.meta.periodLabel);
   assert.equal(view.roles.length, 24);
+  const allFunctionLabels = new Set();
   const signatures = view.roles.map(({ role, workspace }) => {
-    assert.equal(workspace.metrics.length, 4, `${role.code} phải có 4 chỉ số trọng tâm`);
-    assert.ok(workspace.panels.length >= 2, `${role.code} phải có ít nhất 2 panel nghiệp vụ`);
+    assert.ok(
+      workspace.metrics.length >= 3 && workspace.metrics.length <= 5,
+      `${role.code} phải có 3–5 chỉ số trọng tâm`,
+    );
+    assert.ok(workspace.functions.length >= 2, `${role.code} phải có ít nhất 2 chức năng`);
     for (const item of workspace.metrics) {
       assert.ok(item.label.length > 0 && item.value.length > 0 && item.sub.length > 0, `${role.code} thiếu nhãn chỉ số`);
     }
-    for (const spec of workspace.panels) {
-      assert.ok(spec.key.length > 0 && spec.title.length > 0, `${role.code} thiếu tiêu đề panel`);
-      if (spec.body.kind === 'list') {
-        assert.ok(spec.body.emptyText.length > 0, `${role.code} thiếu mô tả danh sách trống`);
-        assert.equal(new Set(spec.body.items.map((item) => item.id)).size, spec.body.items.length);
+    const panelKeys = new Set();
+    const functionLabels = new Set();
+    for (const tab of workspace.functions) {
+      assert.ok(tab.id.length > 0 && tab.label.length > 0, `${role.code} thiếu tên chức năng`);
+      assert.ok(!functionLabels.has(tab.label), `${role.code} trùng tên chức năng ${tab.label}`);
+      functionLabels.add(tab.label);
+      allFunctionLabels.add(tab.label);
+      assert.ok(tab.panels.length >= 1, `${role.code} chức năng ${tab.label} thiếu panel`);
+      for (const spec of tab.panels) {
+        assert.ok(spec.key.length > 0 && spec.title.length > 0, `${role.code} thiếu tiêu đề panel`);
+        assert.ok(!panelKeys.has(spec.key), `${role.code} trùng key panel ${spec.key}`);
+        panelKeys.add(spec.key);
+        const body = spec.body;
+        if (body.kind === 'list') {
+          assert.ok(body.emptyText.length > 0, `${role.code} thiếu mô tả danh sách trống`);
+          assert.equal(new Set(body.items.map((item) => item.id)).size, body.items.length);
+        } else if (body.kind === 'bars') {
+          assert.ok(Array.isArray(body.items), `${role.code} thiếu mục biểu đồ`);
+        } else if (body.kind === 'table') {
+          assert.ok(body.columns.length > 0 && body.rows.length > 0, `${role.code} panel bảng rỗng`);
+        } else if (body.kind === 'checks' || body.kind === 'steps') {
+          assert.ok(body.items.length > 0, `${role.code} panel checklist/quy trình rỗng`);
+        } else if (body.kind === 'timeline') {
+          assert.ok(body.emptyText.length > 0, `${role.code} thiếu mô tả dòng thời gian trống`);
+        } else if (body.kind === 'matrix') {
+          assert.ok(body.columns.length > 0 && body.rows.length > 0, `${role.code} ma trận rỗng`);
+        }
       }
-      if (spec.body.kind === 'bars' || spec.body.kind === 'table' || spec.body.kind === 'checks') {
-        assert.ok(spec.body.items?.length || spec.body.rows?.length || spec.body.items?.length, `${role.code} panel rỗng`);
-      }
+    }
+    for (const visual of workspace.functions.flatMap((tab) => tab.visuals ?? [])) {
+      assert.ok(
+        ['trends', 'scurve', 'matrix', 'queue', 'returns', 'gates', 'quality', 'rules'].includes(visual),
+        `${role.code} dùng visual lạ ${visual}`,
+      );
     }
     return [
       workspace.metrics.map((item) => item.label).join('|'),
-      workspace.panels.map((spec) => spec.key).join(','),
-      workspace.visuals.join(','),
+      workspace.functions.map((tab) => `${tab.id}:${tab.label}`).join(','),
+      workspace.functions.flatMap((tab) => tab.panels.map((spec) => spec.key)).join(','),
+      workspace.functions.flatMap((tab) => tab.visuals ?? []).join(','),
     ].join('::');
   });
   assert.equal(new Set(signatures).size, 24, '24 vai trò phải có dashboard khác nhau');
   assert.equal(new Set(view.roles.map(({ workspace }) => workspace.metrics.map((item) => item.label).join('|'))).size, 24);
+  assert.equal(allFunctionLabels.size, 73, '73 chức năng phải có nhãn riêng theo vai trò');
 });
 
 test('silent positions still have a workspace and permissions', () => {
@@ -159,11 +190,15 @@ test('every role workspace link resolves to an existing drill-down list', () => 
     for (const roleView of view.roles) {
       const refs = [
         ...roleView.workspace.metrics.map((item) => item.drill),
-        ...roleView.workspace.panels.flatMap((spec) => [
-          spec.action?.drill,
-          ...(spec.body.kind === 'list' ? spec.body.items.map((item) => item.drill) : []),
-          ...(spec.body.kind === 'bars' ? spec.body.items.map((item) => item.drill) : []),
-        ]),
+        ...roleView.workspace.functions.flatMap((tab) =>
+          tab.panels.flatMap((spec) => [
+            spec.action?.drill,
+            ...(spec.body.kind === 'list' ? spec.body.items.map((item) => item.drill) : []),
+            ...(spec.body.kind === 'bars' ? spec.body.items.map((item) => item.drill) : []),
+            ...(spec.body.kind === 'timeline' ? spec.body.items.map((item) => item.drill) : []),
+            ...(spec.body.kind === 'matrix' ? spec.body.rows.flatMap((row) => row.cells.map((cell) => cell.drill)) : []),
+          ]),
+        ),
       ].filter(Boolean);
       assert.ok(refs.length > 0, `${roleView.role.code} thiếu liên kết khoan sâu`);
       for (const ref of refs) {

@@ -9,7 +9,7 @@ import { Panel } from '../ui/Panel';
 import { RefreshStamp } from '../ui/RefreshStamp';
 import { SelectField } from '../ui/SelectField';
 import { StatusBadge } from '../ui/StatusBadge';
-import { fmtInt, fmtNum, fmtPct } from '../../domain/evaluate';
+import { fmtDate, fmtInt, fmtNum, fmtPct } from '../../domain/evaluate';
 import { buildRoleTrends } from '../../domain/trends';
 import { KPI_DEFINITIONS } from '../../domain/kpiDefinitions';
 import { POSITION_GROUP_BY_ID, ROLE_DASHBOARD_BY_ID, positionLabel } from '../../domain/roles';
@@ -87,6 +87,8 @@ export function RoleDashboard({
     .map((id) => ROLE_DASHBOARD_BY_ID[id])
     .filter((item): item is (typeof ROLE_DASHBOARD_BY_ID)[keyof typeof ROLE_DASHBOARD_BY_ID] => Boolean(item));
   const trends = useMemo(() => buildRoleTrends(project, quality), [project, quality]);
+  const [functionId, setFunctionId] = useState(workspace.functions[0]?.id ?? '');
+  const activeFunction = workspace.functions.find((item) => item.id === functionId) ?? workspace.functions[0];
   const [detail, setDetail] = useState<DrilldownPayload | null>(null);
   const open = (payload: DrilldownPayload | null | undefined) => {
     if (payload) setDetail(payload);
@@ -205,6 +207,9 @@ export function RoleDashboard({
     }
 
     if (body.kind === 'table') {
+      if (body.rows.length === 0) {
+        return <p className="empty-inline">{body.emptyText ?? 'Chưa có dữ liệu cho kỳ này.'}</p>;
+      }
       return (
         <div className="table-wrap">
           <table className="data-table role-table">
@@ -234,6 +239,126 @@ export function RoleDashboard({
             </tbody>
           </table>
         </div>
+      );
+    }
+
+    if (body.kind === 'timeline') {
+      if (body.items.length === 0) {
+        return <p className="empty-inline">{body.emptyText}</p>;
+      }
+      return (
+        <div className="role-timeline">
+          {body.items.map((item) => {
+            const itemDrill = item.drill ? resolveDrill(item.drill, roleView, project, quality, exec) : undefined;
+            const content = (
+              <>
+                <span className="role-timeline__date tabular">{fmtDate(item.date)}</span>
+                <span className="role-timeline__dot" aria-hidden="true" />
+                <span className="role-timeline__main">
+                  <span className="role-timeline__title">{item.title}</span>
+                  {item.meta ? <span className="role-timeline__meta">{item.meta}</span> : null}
+                </span>
+                {item.status ? (
+                  <StatusBadge status={item.tone ?? 'neutral'} label={item.status} small />
+                ) : null}
+              </>
+            );
+            return itemDrill ? (
+              <button
+                key={item.id}
+                type="button"
+                className="role-timeline__item"
+                onClick={() => open(itemDrill)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div key={item.id} className="role-timeline__item role-timeline__item--static">
+                {content}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (body.kind === 'steps') {
+      const stateLabel = { done: 'Hoàn tất', active: 'Đang xử lý', todo: 'Chờ làm' } as const;
+      return (
+        <ol className="role-steps">
+          {body.items.map((item, index) => (
+            <li key={item.id} className={`role-steps__item role-steps__item--${item.state}`}>
+              <span className="role-steps__marker" aria-hidden="true">
+                {item.state === 'done' ? <Icon name="check" size={14} /> : String(index + 1).padStart(2, '0')}
+              </span>
+              <span className="role-steps__main">
+                <span className="role-steps__label">{item.label}</span>
+                {item.meta ? <span className="role-steps__meta">{item.meta}</span> : null}
+              </span>
+              <span className="role-steps__state">{stateLabel[item.state]}</span>
+            </li>
+          ))}
+        </ol>
+      );
+    }
+
+    if (body.kind === 'matrix') {
+      return (
+        <>
+          <div className="table-wrap">
+            <table className="data-table role-matrix">
+              <thead>
+                <tr>
+                  <th scope="col">Bộ môn</th>
+                  {body.columns.map((column) => (
+                    <th key={column} scope="col" className="align-center">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {body.rows.map((row) => (
+                  <tr key={row.id}>
+                    <th scope="row">{row.label}</th>
+                    {row.cells.map((cell, columnIndex) => {
+                      const cellDrill = cell.drill
+                        ? resolveDrill(cell.drill, roleView, project, quality, exec)
+                        : undefined;
+                      const inner = (
+                        <span className={`role-matrix__cell role-matrix__cell--${cell.tone ?? 'neutral'} tabular`}>
+                          {cell.value}
+                        </span>
+                      );
+                      return (
+                        <td key={`${row.id}-${columnIndex}`} className="align-center">
+                          {cellDrill ? (
+                            <button
+                              type="button"
+                              className="role-matrix__btn"
+                              onClick={() => open(cellDrill)}
+                              aria-label={`${row.label} × ${body.columns[columnIndex]}: ${cell.value}. Bấm để xem bản ghi gốc`}
+                            >
+                              {inner}
+                            </button>
+                          ) : (
+                            inner
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {body.totalLabel && body.totalValue ? (
+            <p className="bar-total">
+              <span>{body.totalLabel}</span>
+              <strong className="tabular">{body.totalValue}</strong>
+            </p>
+          ) : null}
+        </>
       );
     }
 
@@ -566,8 +691,45 @@ export function RoleDashboard({
         })}
       </section>
 
-      <div className="role-grid">
-        {workspace.panels.map((spec) => {
+      <section className="role-functions" aria-label="Chức năng của vai trò">
+        <div className="role-functions__tabs" role="tablist" aria-label={`Chức năng theo vai trò ${role.code}`}>
+          {workspace.functions.map((tab, index) => {
+            const selected = tab.id === activeFunction.id;
+            return (
+              <button
+                key={tab.id}
+                id={`role-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`role-panel-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
+                className={`role-function-tab${selected ? ' is-active' : ''}`}
+                onClick={() => setFunctionId(tab.id)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+                  event.preventDefault();
+                  const offset = event.key === 'ArrowRight' ? 1 : -1;
+                  const next = workspace.functions[(index + offset + workspace.functions.length) % workspace.functions.length];
+                  setFunctionId(next.id);
+                  document.getElementById(`role-tab-${next.id}`)?.focus();
+                }}
+              >
+                <span className="role-function-tab__label">{tab.label}</span>
+                {tab.badge ? <span className="role-function-tab__badge tabular">{tab.badge}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div
+        className="role-grid"
+        role="tabpanel"
+        id={`role-panel-${activeFunction.id}`}
+        aria-labelledby={`role-tab-${activeFunction.id}`}
+      >
+        {activeFunction.panels.map((spec) => {
           const action = spec.action;
           return (
             <div key={spec.key} className={`role-block role-block--${spec.span}`} data-panel={spec.key}>
@@ -588,7 +750,7 @@ export function RoleDashboard({
             </div>
           );
         })}
-        {workspace.visuals.map((visual) => (
+        {(activeFunction.visuals ?? []).map((visual) => (
           <div key={visual} className="role-block role-block--full" data-visual={visual}>
             {renderVisual(visual)}
           </div>

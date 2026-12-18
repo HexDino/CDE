@@ -637,6 +637,35 @@ export interface RoleTableRow {
   tone?: StatusLevel;
 }
 
+export interface RoleTimelineItem {
+  id: string;
+  date: string;
+  title: string;
+  meta?: string;
+  status?: string;
+  tone?: StatusLevel;
+  drill?: RoleDrillRef;
+}
+
+export interface RoleStepItem {
+  id: string;
+  label: string;
+  meta?: string;
+  state: 'done' | 'active' | 'todo';
+}
+
+export interface RoleMatrixCell {
+  value: string;
+  tone?: StatusLevel;
+  drill?: RoleDrillRef;
+}
+
+export interface RoleMatrixRow {
+  id: string;
+  label: string;
+  cells: RoleMatrixCell[];
+}
+
 export type RolePanelBody =
   | { kind: 'list'; items: RoleListItem[]; emptyText: string; limit?: number; moreText?: string }
   | { kind: 'bars'; items: RoleBarItem[]; totalLabel?: string; totalValue?: string; unit?: string }
@@ -645,8 +674,12 @@ export type RolePanelBody =
       columns: string[];
       align?: ('left' | 'right' | 'center')[];
       rows: RoleTableRow[];
+      emptyText?: string;
     }
-  | { kind: 'checks'; items: { label: string; sub?: string; tone?: StatusLevel }[] };
+  | { kind: 'checks'; items: { label: string; sub?: string; tone?: StatusLevel }[] }
+  | { kind: 'timeline'; items: RoleTimelineItem[]; emptyText: string }
+  | { kind: 'steps'; items: RoleStepItem[] }
+  | { kind: 'matrix'; columns: string[]; rows: RoleMatrixRow[]; totalLabel?: string; totalValue?: string };
 
 export interface RolePanelSpec {
   key: string;
@@ -657,10 +690,17 @@ export interface RolePanelSpec {
   action?: { label: string; drill: RoleDrillRef };
 }
 
+export interface RoleFunctionTab {
+  id: string;
+  label: string;
+  badge?: string;
+  panels: RolePanelSpec[];
+  visuals?: RoleVisualId[];
+}
+
 export interface RoleWorkspace {
   metrics: RoleMetricCard[];
-  panels: RolePanelSpec[];
-  visuals: RoleVisualId[];
+  functions: RoleFunctionTab[];
 }
 
 export interface KpiRepository {

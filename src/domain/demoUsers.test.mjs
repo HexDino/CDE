@@ -91,11 +91,15 @@ test('each demo user has a different raw dataset and dashboard data (UAT-12)', (
 
       const refs = [
         ...roleView.workspace.metrics.map((item) => item.drill),
-        ...roleView.workspace.panels.flatMap((spec) => [
-          spec.action?.drill,
-          ...(spec.body.kind === 'list' ? spec.body.items.map((item) => item.drill) : []),
-          ...(spec.body.kind === 'bars' ? spec.body.items.map((item) => item.drill) : []),
-        ]),
+        ...roleView.workspace.functions.flatMap((tab) =>
+          tab.panels.flatMap((spec) => [
+            spec.action?.drill,
+            ...(spec.body.kind === 'list' ? spec.body.items.map((item) => item.drill) : []),
+            ...(spec.body.kind === 'bars' ? spec.body.items.map((item) => item.drill) : []),
+            ...(spec.body.kind === 'timeline' ? spec.body.items.map((item) => item.drill) : []),
+            ...(spec.body.kind === 'matrix' ? spec.body.rows.flatMap((row) => row.cells.map((cell) => cell.drill)) : []),
+          ]),
+        ),
       ].filter(Boolean);
       for (const ref of refs) {
         const found =
