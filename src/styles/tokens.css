@@ -1,7 +1,7 @@
-/* Hallmark · v2.0.0 · theme: custom "Bàn điều độ giấy kỹ thuật" · genre: modern-minimal · scope: app
- * hallmarks: token-only colour, sidebar sáng để tối ưu không gian, mono cho số đo, không dùng màu đen
+/* Hallmark · v2.0.0 · theme: "Oracle Cloud Console" · genre: modern-minimal · scope: app
+ * hallmarks: token-only colour, navigation tối, nội dung sáng dày đặc nhưng phân tầng rõ, mono cho số đo
  * waive 24b: nhịp 6/10/14/18/22px cố ý cho mật độ bảng điều độ
- * built: TEDI CDE dashboard · redesigned 2026-12-16 (sidebar sáng, bảng màu xanh kỹ thuật, bỏ nền mực) */
+ * built: TEDI CDE dashboard · redesigned 2026-12-18 (Oracle Console, cắt giảm văn bản phụ) */
 
 /* Lớp token: Astryx (reset + component CSS + theme neutral) rồi ghi đè màu/surface cho TEDI CDE.
    Thuộc tính data-astryx-theme="neutral" nằm trên <html> (index.html). */
@@ -38,28 +38,39 @@
   --leading-snug: 1.35;
   --leading-body: 1.5;
 
-  /* ---------- Màu nền / chữ (bản sáng: giấy kỹ thuật xanh lạnh, mực xanh đậm thay cho đen) ---------- */
-  --color-page: #edf1f7;
+  /* ---------- Màu nền / chữ (sáng: trung tính lạnh, mực xanh đậm; accent xanh Oracle) ---------- */
+  --color-page: #f4f6f9;
   --color-surface: #ffffff;
-  --color-surface-2: #f4f7fb;
-  --color-surface-3: #e3e9f2;
-  --color-ink: #1e2d48;
-  --color-ink-2: #37496a;
-  --color-muted: #5b6c86;
-  --color-rule: #d5deeb;
-  --color-rule-strong: #b0bfd4;
-  --color-bar: #6f8fbd;
+  --color-surface-2: #f8fafc;
+  --color-surface-3: #edf1f6;
+  --color-ink: #1a2433;
+  --color-ink-2: #34445d;
+  --color-muted: #68778d;
+  --color-rule: #d9e0ea;
+  --color-rule-strong: #b5c1d1;
+  --color-bar: #7594c5;
+  --color-topbar: #ffffff;
+  --color-topbar-rule: #dce3ec;
 
-  --color-accent: #c2410c;
-  --color-accent-hover: #9a3412;
-  --color-accent-soft: #fdebe2;
-  --color-accent-border: #f3c3ab;
+  --color-nav-surface: #151a23;
+  --color-nav-surface-hover: #222a37;
+  --color-nav-item-active: #2b3445;
+  --color-nav-text: #a8b3c5;
+  --color-nav-text-active: #ffffff;
+  --color-nav-muted: #7c889b;
+  --color-nav-rule: #2a3341;
+  --color-nav-accent: #52a8ff;
+
+  --color-accent: #0068b7;
+  --color-accent-hover: #004e8a;
+  --color-accent-soft: #e7f3fb;
+  --color-accent-border: #a8d1ef;
   --color-accent-ink: #ffffff;
   --color-on-accent: var(--color-accent-ink);
-  --color-accent-soft-fg: #9a3412;
-  --color-backdrop: rgba(20, 35, 64, 0.45);
-  --color-focus: #c2410c;
-  --color-selection: #f9d7c4;
+  --color-accent-soft-fg: #004e8a;
+  --color-backdrop: rgba(15, 23, 36, 0.48);
+  --color-focus: #0068b7;
+  --color-selection: #cde8fb;
   --color-brand-plate: #ffffff;
   --shadow-brand-plate: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 
@@ -81,30 +92,30 @@
   --status-neutral-border: #cfd7e2;
   --status-neutral-bar: #8090a4;
 
-  /* ---------- Dải "cần chú ý": nền giấy cam nhạt, không nền đen ---------- */
-  --band-bg: #fdf1e8;
-  --band-border: #f3cdb4;
-  --band-ink: #55270d;
-  --band-muted: #8a5a3d;
+  /* ---------- Dải nhấn: nền trung tính ấm nhạt, không cạnh tranh với accent ---------- */
+  --band-bg: #fdf5ec;
+  --band-border: #ecd6bd;
+  --band-ink: #55391d;
+  --band-muted: #866444;
   --band-surface: #ffffff;
-  --band-surface-hover: #fffaf5;
-  --band-rule: #f1d5c2;
-  --band-rule-strong: #e0ab85;
+  --band-surface-hover: #fffaf4;
+  --band-rule: #eadbc9;
+  --band-rule-strong: #d7b691;
   --band-amber: #b45309;
   --band-danger: #a11f15;
   --band-warn: #8a4a08;
 
   /* ---------- Biểu đồ ---------- */
-  --chart-plan: #8b9bb2;
-  --chart-actual: #1f55b8;
-  --chart-forecast: #c2410c;
-  --chart-pass: #b45309;
-  --chart-grid: #e2e8f1;
-  --chart-axis: #5b6c86;
-  --chart-crosshair: #9fb1c9;
-  --chart-actual-soft: #e6eefb;
-  --chart-forecast-zone: #fcf3ec;
-  --chart-halo: #d6e4fa;
+  --chart-plan: #98a5b8;
+  --chart-actual: #0068b7;
+  --chart-forecast: #5f6f86;
+  --chart-pass: #b86718;
+  --chart-grid: #e6ebf2;
+  --chart-axis: #68778d;
+  --chart-crosshair: #a8b6c8;
+  --chart-actual-soft: #e6f2fb;
+  --chart-forecast-zone: #f2f5f9;
+  --chart-halo: #cde8fb;
 
   /* ---------- Khoảng cách / bo góc / bóng ---------- */
   --space-1: 4px;
@@ -122,7 +133,8 @@
   --radius-pill: 999px;
 
   --shadow-pop: 0 24px 60px -20px rgba(20, 40, 80, 0.3);
-  --sidebar-w: 248px;
+  --sidebar-w: 244px;
+  --topbar-h: 52px;
 
   --dur-micro: 120ms;
   --dur-short: 180ms;
@@ -130,26 +142,37 @@
 }
 
 :root[data-theme="dark"] {
-  --color-page: #17191d;
-  --color-surface: #1f2228;
-  --color-surface-2: #282c34;
-  --color-surface-3: #333842;
-  --color-ink: #f1f2f5;
-  --color-ink-2: #cdd2da;
-  --color-muted: #9aa2ae;
-  --color-rule: #353a44;
-  --color-rule-strong: #525a68;
-  --color-bar: #8ea3be;
+  --color-page: #15181d;
+  --color-surface: #1e2229;
+  --color-surface-2: #272c35;
+  --color-surface-3: #323844;
+  --color-ink: #f0f3f7;
+  --color-ink-2: #ccd4df;
+  --color-muted: #99a4b3;
+  --color-rule: #343b47;
+  --color-rule-strong: #525c6c;
+  --color-bar: #8ba2bf;
+  --color-topbar: #1b1f26;
+  --color-topbar-rule: #343b47;
 
-  --color-accent: #f58a4c;
-  --color-accent-hover: #fba875;
-  --color-accent-soft: #3b2518;
-  --color-accent-border: #70442c;
-  --color-accent-ink: #1b0e06;
-  --color-accent-soft-fg: #ffcdb4;
-  --color-backdrop: rgba(8, 9, 12, 0.64);
-  --color-focus: #f8a672;
-  --color-selection: #4f2d1c;
+  --color-nav-surface: #10141a;
+  --color-nav-surface-hover: #1d2430;
+  --color-nav-item-active: #283241;
+  --color-nav-text: #a5b0c0;
+  --color-nav-text-active: #ffffff;
+  --color-nav-muted: #7a8799;
+  --color-nav-rule: #28303b;
+  --color-nav-accent: #68b7ff;
+
+  --color-accent: #52a8ff;
+  --color-accent-hover: #7abbff;
+  --color-accent-soft: #183048;
+  --color-accent-border: #315f85;
+  --color-accent-ink: #071726;
+  --color-accent-soft-fg: #bde1ff;
+  --color-backdrop: rgba(5, 8, 13, 0.68);
+  --color-focus: #68b7ff;
+  --color-selection: #1d4566;
 
   --status-ok-fg: #86e0a9;
   --status-ok-bg: #0f2d1f;
@@ -168,28 +191,28 @@
   --status-neutral-border: #3d4552;
   --status-neutral-bar: #8b96a8;
 
-  --band-bg: #2e2015;
-  --band-border: #5f4028;
-  --band-ink: #ffe0cb;
-  --band-muted: #d6b195;
-  --band-surface: #3a291a;
-  --band-surface-hover: #453120;
-  --band-rule: #523823;
-  --band-rule-strong: #7c5438;
-  --band-amber: #f7bb64;
+  --band-bg: #2b2f37;
+  --band-border: #4a5361;
+  --band-ink: #e6ebf2;
+  --band-muted: #aeb8c7;
+  --band-surface: #232831;
+  --band-surface-hover: #2c333e;
+  --band-rule: #3b4350;
+  --band-rule-strong: #5b6677;
+  --band-amber: #f2bd6d;
   --band-danger: #ffa89c;
   --band-warn: #ffd07e;
 
-  --chart-plan: #8f96a2;
-  --chart-actual: #8cb4ee;
-  --chart-forecast: #f58f58;
+  --chart-plan: #8c96a6;
+  --chart-actual: #52a8ff;
+  --chart-forecast: #b0bdcd;
   --chart-pass: #f2c375;
-  --chart-grid: #2d323b;
-  --chart-axis: #9aa2ae;
-  --chart-crosshair: #5b6473;
-  --chart-actual-soft: #252d3a;
-  --chart-forecast-zone: #2a2521;
-  --chart-halo: #2d3f58;
+  --chart-grid: #2c333e;
+  --chart-axis: #99a4b3;
+  --chart-crosshair: #606d7f;
+  --chart-actual-soft: #1d3248;
+  --chart-forecast-zone: #2a303a;
+  --chart-halo: #274a6b;
 
   --shadow-pop: 0 24px 60px -18px rgba(4, 5, 8, 0.62);
 }

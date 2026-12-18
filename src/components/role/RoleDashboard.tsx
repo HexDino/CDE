@@ -10,12 +10,10 @@ import { RefreshStamp } from '../ui/RefreshStamp';
 import { SelectField } from '../ui/SelectField';
 import { StatusBadge } from '../ui/StatusBadge';
 import { fmtDate, fmtInt, fmtNum, fmtPct } from '../../domain/evaluate';
+import { compactRoleWorkspace } from '../../domain/roleConsole';
 import { buildRoleTrends } from '../../domain/trends';
 import { roleScopeLevel } from '../../domain/roleScope';
-import { canAccessRoute } from '../../domain/roleAccess';
-import type { RouteId } from '../../app/router';
 import { KPI_DEFINITIONS } from '../../domain/kpiDefinitions';
-import { POSITION_GROUP_BY_ID, ROLE_DASHBOARD_BY_ID, positionLabel } from '../../domain/roles';
 import type {
   DrilldownPayload,
   ExecutiveDashboardView,
@@ -26,10 +24,9 @@ import type {
   PositionRoleView,
   ProjectDashboardView,
   RoleDrillRef,
-  RolePanelBody,
-  RolePanelSpec,
   RoleVisualId,
 } from '../../domain/types';
+import type { RoleConsoleBody, RoleConsolePanel } from '../../domain/roleConsole';
 
 interface RoleDashboardProps {
   roleView: PositionRoleView;
@@ -47,13 +44,9 @@ interface RoleDashboardProps {
   onChangeRole: () => void;
 }
 
-function dashboardHref(
-  dashboard: { route?: string; routeParams?: Record<string, string> },
-  periodId: string,
-): string | undefined {
-  if (!dashboard.route) return undefined;
-  const params = new URLSearchParams({ ky: periodId, ...(dashboard.routeParams ?? {}) });
-  return `#/${dashboard.route}?${params.toString()}`;
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? '') + (parts.at(-1)?.[0] ?? '')).toUpperCase();
 }
 
 function resolveDrill(
@@ -67,6 +60,14 @@ function resolveDrill(
   if (ref.scope === 'project') return project.drill[ref.key];
   if (ref.scope === 'quality') return quality.drill[ref.key];
   return exec.drill[ref.key];
+}
+
+function PanelAction({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="console-action" onClick={onClick} aria-label={label} title={label}>
+      <Icon name="arrowRight" size={16} />
+    </button>
+  );
 }
 
 export function RoleDashboard({
@@ -85,147 +86,103 @@ export function RoleDashboard({
   onChangeRole,
 }: RoleDashboardProps) {
   const { role, workspace } = roleView;
-  const group = POSITION_GROUP_BY_ID[role.group];
   const scopeLevel = roleScopeLevel(role);
-  const dashboards = role.dashboards
-    .map((id) => ROLE_DASHBOARD_BY_ID[id])
-    .filter((item): item is (typeof ROLE_DASHBOARD_BY_ID)[keyof typeof ROLE_DASHBOARD_BY_ID] => Boolean(item))
-    .filter((item) => Boolean(item.route && canAccessRoute(role.code, item.route as RouteId)));
+  const consoleView = useMemo(() => compactRoleWorkspace(role.code, workspace), [role.code, workspace]);
   const trends = useMemo(() => buildRoleTrends(project, quality), [project, quality]);
-  const [functionId, setFunctionId] = useState(workspace.functions[0]?.id ?? '');
-  const activeFunction = workspace.functions.find((item) => item.id === functionId) ?? workspace.functions[0];
+  const [functionId, setFunctionId] = useState(consoleView.functions[0]?.id ?? '');
+  const activeFunction = consoleView.functions.find((item) => item.id === functionId) ?? consoleView.functions[0];
   const [detail, setDetail] = useState<DrilldownPayload | null>(null);
+
   const open = (payload: DrilldownPayload | null | undefined) => {
     if (payload) setDetail(payload);
   };
-
-  const openRef = (ref: RoleDrillRef) => {
-    open(resolveDrill(ref, roleView, project, quality, exec));
-  };
+  const openRef = (ref: RoleDrillRef) => open(resolveDrill(ref, roleView, project, quality, exec));
 
   const maxQueue = Math.max(1, ...exec.centerQueue.map((item) => item.count));
-  const totalQueue = exec.centerQueue.reduce((sum, item) => sum + item.count, 0);
 
-  const renderPanelBody = (spec: RolePanelSpec): ReactNode => {
-    const body: RolePanelBody = spec.body;
+  const renderBody = (panel: RoleConsolePanel): ReactNode => {
+    const body: RoleConsoleBody = panel.body;
+
     if (body.kind === 'list') {
-      const limit = body.limit ?? 5;
-      if (body.items.length === 0) {
-        return <p className="empty-inline">{body.emptyText}</p>;
-      }
-      const visible = body.items.slice(0, limit);
-      const more = body.items.length - visible.length;
+      if (body.items.length === 0) return <p className="empty-inline">{body.emptyText}</p>;
       return (
-        <>
-          <div className="role-feed">
-            {visible.map((item) => {
-              const ref = item.drill ?? spec.action?.drill;
-              const itemDrill = ref ? resolveDrill(ref, roleView, project, quality, exec) : undefined;
-              const content = (
-                <>
-                  <span className="role-feed__main">
-                    <span className="role-feed__title">{item.title}</span>
-                    <span className="role-feed__meta">{item.meta}</span>
+        <div className="console-feed">
+          {body.items.map((item) => {
+            const ref = item.drill ?? panel.actionDrill;
+            const content = (
+              <>
+                <span className="console-row__main">
+                  <span className="console-row__title" title={item.detail}>
+                    {item.title}
                   </span>
-                  <span className="role-feed__side">
-                    {item.status ? (
-                      <StatusBadge status={item.tone ?? 'neutral'} label={item.status} small />
-                    ) : null}
-                    {item.side ? <span className="role-feed__age tabular">{item.side}</span> : null}
-                  </span>
-                </>
-              );
-              return itemDrill ? (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="role-feed__item"
-                  onClick={() => open(itemDrill)}
-                >
-                  {content}
-                </button>
-              ) : (
-                <div key={item.id} className="role-feed__item role-feed__item--static">
-                  {content}
-                </div>
-              );
-            })}
-          </div>
-          {more > 0 ? (
-            <p className="role-feed__more">
-              {body.moreText ?? `Còn ${fmtInt(more)} bản ghi khác trong danh sách đầy đủ.`}
-            </p>
-          ) : null}
-        </>
+                </span>
+                <span className="console-row__end">
+                  {item.badge ? <StatusBadge status={item.tone} label={item.badge} small /> : null}
+                  {item.value ? <span className="console-row__value tabular">{item.value}</span> : null}
+                  {ref ? <Icon name="chevronDown" size={14} className="console-row__cue" /> : null}
+                </span>
+              </>
+            );
+            return ref ? (
+              <button key={item.id} type="button" className="console-row" onClick={() => openRef(ref)}>
+                {content}
+              </button>
+            ) : (
+              <div key={item.id} className="console-row console-row--static">
+                {content}
+              </div>
+            );
+          })}
+        </div>
       );
     }
 
     if (body.kind === 'bars') {
-      if (body.items.length === 0) {
-        return <p className="empty-inline">Chưa có dữ liệu cho kỳ này.</p>;
-      }
+      if (body.items.length === 0) return <p className="empty-inline">Chưa có dữ liệu cho kỳ này.</p>;
       const max = Math.max(1, ...body.items.map((item) => item.value));
       return (
-        <>
-          <div className="bar-list">
-            {body.items.map((item) => {
-              const itemDrill = item.drill ? resolveDrill(item.drill, roleView, project, quality, exec) : undefined;
-              const inner = (
-                <>
-                  <span className="h-bar-row__label">
-                    <span className="role-bar__name">{item.label}</span>
-                    {item.sub ? <span className="role-bar__sub">{item.sub}</span> : null}
-                  </span>
-                  <span className="h-bar-row__track" aria-hidden="true">
-                    <span
-                      className="h-bar-row__fill"
-                      style={{ width: `${Math.max(4, (item.value / max) * 100)}%` }}
-                    />
-                  </span>
-                  <span className="h-bar-row__value tabular">{fmtNum(item.value, 0, 0)}</span>
-                </>
-              );
-              return itemDrill ? (
-                <button
-                  key={item.label}
-                  type="button"
-                  className="h-bar-row"
-                  onClick={() => open(itemDrill)}
-                >
-                  {inner}
-                </button>
-              ) : (
-                <div key={item.label} className="h-bar-row h-bar-row--static">
-                  {inner}
-                </div>
-              );
-            })}
-          </div>
-          {body.totalLabel && body.totalValue ? (
-            <p className="bar-total">
-              <span>{body.totalLabel}</span>
-              <strong className="tabular">{body.totalValue}</strong>
-            </p>
-          ) : null}
-        </>
+        <ol className="console-bars">
+          {body.items.map((item) => {
+            const row = (
+              <>
+                <span className="console-bar__label" title={item.detail}>
+                  {item.label}
+                </span>
+                <span className="console-bar__track" aria-hidden="true">
+                  <span
+                    className={`console-bar__fill console-bar__fill--${item.tone}`}
+                    style={{ width: `${Math.max(3, (item.value / max) * 100)}%` }}
+                  />
+                </span>
+                <span className="console-bar__value tabular">{fmtNum(item.value, 0, 0)}</span>
+                {item.drill ? <Icon name="chevronDown" size={14} className="console-bar__cue" /> : null}
+              </>
+            );
+            return (
+              <li key={item.id}>
+                {item.drill ? (
+                  <button type="button" className="console-bar-row" onClick={() => openRef(item.drill!)}>
+                    {row}
+                  </button>
+                ) : (
+                  <div className="console-bar-row console-bar-row--static">{row}</div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       );
     }
 
     if (body.kind === 'table') {
-      if (body.rows.length === 0) {
-        return <p className="empty-inline">{body.emptyText ?? 'Chưa có dữ liệu cho kỳ này.'}</p>;
-      }
+      if (body.rows.length === 0) return <p className="empty-inline">{body.emptyText}</p>;
       return (
         <div className="table-wrap">
-          <table className="data-table role-table">
+          <table className="data-table console-table">
             <thead>
               <tr>
                 {body.columns.map((column, index) => (
-                  <th
-                    key={column}
-                    scope="col"
-                    className={`align-${body.align?.[index] ?? 'left'}`}
-                  >
+                  <th key={column} scope="col" className={`align-${body.align?.[index] ?? 'left'}`}>
                     {column}
                   </th>
                 ))}
@@ -248,137 +205,117 @@ export function RoleDashboard({
     }
 
     if (body.kind === 'timeline') {
-      if (body.items.length === 0) {
-        return <p className="empty-inline">{body.emptyText}</p>;
-      }
+      if (body.items.length === 0) return <p className="empty-inline">{body.emptyText}</p>;
       return (
-        <div className="role-timeline">
+        <ol className="console-timeline">
           {body.items.map((item) => {
-            const itemDrill = item.drill ? resolveDrill(item.drill, roleView, project, quality, exec) : undefined;
             const content = (
               <>
-                <span className="role-timeline__date tabular">{fmtDate(item.date)}</span>
-                <span className="role-timeline__dot" aria-hidden="true" />
-                <span className="role-timeline__main">
-                  <span className="role-timeline__title">{item.title}</span>
-                  {item.meta ? <span className="role-timeline__meta">{item.meta}</span> : null}
+                <time className="console-timeline__date tabular" dateTime={item.date}>
+                  {fmtDate(item.date)}
+                </time>
+                <span className={`console-timeline__dot console-timeline__dot--${item.tone}`} aria-hidden="true" />
+                <span className="console-timeline__title" title={item.detail}>
+                  {item.title}
                 </span>
-                {item.status ? (
-                  <StatusBadge status={item.tone ?? 'neutral'} label={item.status} small />
-                ) : null}
+                {item.badge ? <StatusBadge status={item.tone} label={item.badge} small /> : null}
               </>
             );
-            return itemDrill ? (
-              <button
-                key={item.id}
-                type="button"
-                className="role-timeline__item"
-                onClick={() => open(itemDrill)}
-              >
-                {content}
-              </button>
+            return item.drill ? (
+              <li key={item.id}>
+                <button type="button" className="console-timeline__item" onClick={() => openRef(item.drill!)}>
+                  {content}
+                </button>
+              </li>
             ) : (
-              <div key={item.id} className="role-timeline__item role-timeline__item--static">
+              <li key={item.id} className="console-timeline__item console-timeline__item--static">
                 {content}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       );
     }
 
     if (body.kind === 'steps') {
-      const stateLabel = { done: 'Hoàn tất', active: 'Đang xử lý', todo: 'Chờ làm' } as const;
       return (
-        <ol className="role-steps">
+        <ol className="console-steps">
           {body.items.map((item, index) => (
-            <li key={item.id} className={`role-steps__item role-steps__item--${item.state}`}>
-              <span className="role-steps__marker" aria-hidden="true">
-                {item.state === 'done' ? <Icon name="check" size={14} /> : String(index + 1).padStart(2, '0')}
+            <li key={item.id} className={`console-step console-step--${item.state}`} title={item.detail}>
+              <span className="console-step__marker" aria-hidden="true">
+                {item.state === 'done' ? <Icon name="check" size={13} /> : String(index + 1).padStart(2, '0')}
               </span>
-              <span className="role-steps__main">
-                <span className="role-steps__label">{item.label}</span>
-                {item.meta ? <span className="role-steps__meta">{item.meta}</span> : null}
-              </span>
-              <span className="role-steps__state">{stateLabel[item.state]}</span>
+              <span className="console-step__label">{item.label}</span>
             </li>
           ))}
         </ol>
       );
     }
 
-    if (body.kind === 'matrix') {
+    if (body.kind === 'checks') {
       return (
-        <>
-          <div className="table-wrap">
-            <table className="data-table role-matrix">
-              <thead>
-                <tr>
-                  <th scope="col">Bộ môn</th>
-                  {body.columns.map((column) => (
-                    <th key={column} scope="col" className="align-center">
-                      {column}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {body.rows.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">{row.label}</th>
-                    {row.cells.map((cell, columnIndex) => {
-                      const cellDrill = cell.drill
-                        ? resolveDrill(cell.drill, roleView, project, quality, exec)
-                        : undefined;
-                      const inner = (
-                        <span className={`role-matrix__cell role-matrix__cell--${cell.tone ?? 'neutral'} tabular`}>
-                          {cell.value}
-                        </span>
-                      );
-                      return (
-                        <td key={`${row.id}-${columnIndex}`} className="align-center">
-                          {cellDrill ? (
-                            <button
-                              type="button"
-                              className="role-matrix__btn"
-                              onClick={() => open(cellDrill)}
-                              aria-label={`${row.label} × ${body.columns[columnIndex]}: ${cell.value}. Bấm để xem bản ghi gốc`}
-                            >
-                              {inner}
-                            </button>
-                          ) : (
-                            inner
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {body.totalLabel && body.totalValue ? (
-            <p className="bar-total">
-              <span>{body.totalLabel}</span>
-              <strong className="tabular">{body.totalValue}</strong>
-            </p>
-          ) : null}
-        </>
+        <ul className="console-checks">
+          {body.items.map((item) => (
+            <li
+              key={item.id}
+              className={`console-check console-check--${item.tone}`}
+              title={item.detail ?? item.label}
+            >
+              <Icon name="check" size={15} />
+              <span className="console-check__label">{item.label}</span>
+            </li>
+          ))}
+        </ul>
       );
     }
 
     return (
-      <ul className="role-checks">
-        {body.items.map((item) => (
-          <li key={item.label}>
-            <Icon name="check" size={15} />
-            <span className="role-checks__main">
-              <span className="role-checks__label">{item.label}</span>
-              {item.sub ? <span className="role-checks__sub">{item.sub}</span> : null}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="table-wrap">
+        <table className="data-table console-matrix">
+          <thead>
+            <tr>
+              <th scope="col">Đơn vị</th>
+              {body.columns.map((column) => (
+                <th key={column} scope="col" className="align-center">
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {body.rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row">{row.label}</th>
+                {row.cells.map((cell, columnIndex) => {
+                  const cellDrill = cell.drill;
+                  const inner = (
+                    <span className={`console-matrix__cell console-matrix__cell--${cell.tone ?? 'neutral'} tabular`}>
+                      {cell.value}
+                    </span>
+                  );
+                  return (
+                    <td key={`${row.id}-${columnIndex}`} className="align-center">
+                      {cellDrill ? (
+                        <button
+                          type="button"
+                          className="console-matrix__btn"
+                          onClick={() => openRef(cellDrill)}
+                          aria-label={`${row.label} × ${body.columns[columnIndex]}: ${cell.value}. Xem bản ghi gốc`}
+                          title={`${row.label} × ${body.columns[columnIndex]}: ${cell.value}`}
+                        >
+                          {inner}
+                        </button>
+                      ) : (
+                        inner
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   };
 
@@ -388,10 +325,15 @@ export function RoleDashboard({
         return (
           <Panel
             className="role-panel"
-            title="Xu hướng vận hành 8 tuần"
+            title="Xu hướng 8 tuần"
             actions={
-              <a className="cell-link" href={`#/du-an?ky=${periodId}`}>
-                Mở dashboard dự án
+              <a
+                className="console-action"
+                href={`#/du-an?ky=${periodId}`}
+                aria-label="Mở dashboard dự án"
+                title="Mở dashboard dự án"
+              >
+                <Icon name="arrowRight" size={16} />
               </a>
             }
           >
@@ -402,10 +344,15 @@ export function RoleDashboard({
         return (
           <Panel
             className="role-panel"
-            title="Tiến độ giao nộp theo MIDP"
+            title="Tiến độ MIDP"
             actions={
-              <a className="cell-link" href={`#/du-an?ky=${periodId}`}>
-                Mở dashboard dự án
+              <a
+                className="console-action"
+                href={`#/du-an?ky=${periodId}`}
+                aria-label="Mở dashboard dự án"
+                title="Mở dashboard dự án"
+              >
+                <Icon name="arrowRight" size={16} />
               </a>
             }
           >
@@ -432,46 +379,43 @@ export function RoleDashboard({
         );
       case 'queue':
         return (
-          <Panel className="role-panel panel--queue" title="Hồ sơ đang chờ duyệt theo trung tâm">
-            <div className="bar-list">
+          <Panel className="role-panel" title="Hàng đợi">
+            <ol className="console-bars">
               {exec.centerQueue.map((item) => (
-                <button
-                  key={item.center}
-                  type="button"
-                  className="h-bar-row"
-                  onClick={() => open(exec.drill[`center:${item.center}`])}
-                >
-                  <span className="h-bar-row__label">{item.center}</span>
-                  <span className="h-bar-row__track" aria-hidden="true">
-                    <span
-                      className="h-bar-row__fill"
-                      style={{ width: `${Math.max(4, (item.count / maxQueue) * 100)}%` }}
-                    />
-                  </span>
-                  <span className="h-bar-row__value">{fmtInt(item.count)}</span>
-                </button>
+                <li key={item.center}>
+                  <button
+                    type="button"
+                    className="console-bar-row"
+                    onClick={() => open(exec.drill[`center:${item.center}`])}
+                  >
+                    <span className="console-bar__label">{item.center}</span>
+                    <span className="console-bar__track" aria-hidden="true">
+                      <span
+                        className="console-bar__fill console-bar__fill--neutral"
+                        style={{ width: `${Math.max(3, (item.count / maxQueue) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="console-bar__value tabular">{fmtInt(item.count)}</span>
+                    <Icon name="chevronDown" size={14} className="console-bar__cue" />
+                  </button>
+                </li>
               ))}
-            </div>
-            <p className="bar-total">
-              <span>Tổng cộng</span>
-              <strong className="tabular">{fmtInt(totalQueue)} hồ sơ</strong>
-            </p>
+            </ol>
           </Panel>
         );
       case 'matrix':
         return (
-          <Panel flush className="role-panel matrix-panel" title="Ma trận chỉ số theo dự án">
+          <Panel flush className="role-panel matrix-panel" title="Ma trận chỉ số">
             <div className="table-wrap">
               <table className="data-table matrix-table">
                 <thead>
                   <tr>
                     <th scope="col" className="matrix-th-project">
-                      Dự án / Trung tâm
+                      Dự án
                     </th>
                     {KPI_DEFINITIONS.map((def) => (
                       <th key={def.id} scope="col" className="align-center matrix-th" title={def.name}>
                         <span className="matrix-th__code">{def.code}</span>
-                        <span className="matrix-th__name">{def.shortName}</span>
                       </th>
                     ))}
                   </tr>
@@ -479,16 +423,14 @@ export function RoleDashboard({
                 <tbody>
                   {exec.rows.map((row) => (
                     <tr key={row.id}>
-                      <td className="matrix-project">
+                      <th scope="row" className="matrix-project" title={`${row.name} · ${row.center}`}>
                         <span className="matrix-project__name">{row.name}</span>
-                        <span className="matrix-project__center">{row.center}</span>
-                      </td>
+                      </th>
                       {KPI_DEFINITIONS.map((def) => {
                         const cell = row.cells[def.id as KpiId];
-                        const content = cell.value === null ? 'Chưa có IFC' : cell.display;
+                        const content = cell.value === null ? '—' : cell.display;
                         const clickable = row.isSample && cell.value !== null;
-                        const stateText =
-                          cell.value === null ? null : cell.status === 'neutral' ? 'Đo nền' : cell.statusLabel;
+                        const cellTitle = `${row.name} · ${def.code}: ${content}`;
                         return (
                           <td key={def.id} className={`matrix-cell align-center matrix-cell--${cell.status}`}>
                             {clickable ? (
@@ -496,14 +438,13 @@ export function RoleDashboard({
                                 type="button"
                                 className="matrix-cell__link"
                                 onClick={() => open(project.drill[def.id])}
+                                title={cellTitle}
                               >
                                 <span className="matrix-cell__val tabular">{content}</span>
-                                {stateText ? <span className="matrix-cell__state">{stateText}</span> : null}
                               </button>
                             ) : (
-                              <span className="matrix-cell__static">
+                              <span className="matrix-cell__static" title={cellTitle}>
                                 <span className="matrix-cell__val tabular">{content}</span>
-                                {stateText ? <span className="matrix-cell__state">{stateText}</span> : null}
                               </span>
                             )}
                           </td>
@@ -522,44 +463,38 @@ export function RoleDashboard({
             className="role-panel"
             title="Chất lượng mô hình"
             actions={
-              <a className="cell-link" href={`#/chat-luong-mo-hinh?ky=${periodId}`}>
-                Mở Chất lượng mô hình
+              <a
+                className="console-action"
+                href={`#/chat-luong-mo-hinh?ky=${periodId}`}
+                aria-label="Mở Chất lượng mô hình"
+                title="Mở Chất lượng mô hình"
+              >
+                <Icon name="arrowRight" size={16} />
               </a>
             }
           >
-            <div className="role-mini-stats role-mini-stats--3">
-              <button type="button" className="role-mini-stat" onClick={() => open(quality.drill.naming)}>
-                <span className="role-mini-stat__label">Đặt tên, siêu dữ liệu</span>
-                <span className="role-mini-stat__value tabular">{fmtPct(quality.naming.rate)}</span>
-                <span className="role-mini-stat__sub">
-                  {fmtInt(quality.naming.passed)} / {fmtInt(quality.naming.total)} đạt
-                </span>
+            <div className="console-stat-row">
+              <button type="button" className="console-stat" onClick={() => open(quality.drill.naming)}>
+                <span className="console-stat__label">Đặt tên</span>
+                <span className="console-stat__value tabular">{fmtPct(quality.naming.rate)}</span>
               </button>
-              <button type="button" className="role-mini-stat" onClick={() => open(quality.drill.ifc)}>
-                <span className="role-mini-stat__label">IFC đạt quy tắc</span>
-                <span className="role-mini-stat__value tabular">{fmtPct(quality.ifc.rate)}</span>
-                <span className="role-mini-stat__sub">
-                  {fmtInt(quality.ifc.passed)} / {fmtInt(quality.ifc.total)} mô hình
-                </span>
+              <button type="button" className="console-stat" onClick={() => open(quality.drill.ifc)}>
+                <span className="console-stat__label">IFC đạt</span>
+                <span className="console-stat__value tabular">{fmtPct(quality.ifc.rate)}</span>
               </button>
-              <button type="button" className="role-mini-stat" onClick={() => open(quality.drill.failed_ifc)}>
-                <span className="role-mini-stat__label">Lỗi chặn / 1.000 đối tượng</span>
-                <span className="role-mini-stat__value tabular">
+              <button type="button" className="console-stat" onClick={() => open(quality.drill.failed_ifc)}>
+                <span className="console-stat__label">Lỗi chặn</span>
+                <span className="console-stat__value tabular">
                   {quality.ifc.errorsPer1k === null ? '—' : fmtNum(quality.ifc.errorsPer1k, 1, 1)}
-                </span>
-                <span className="role-mini-stat__sub">
-                  {fmtInt(quality.ifc.blockingErrors)} lỗi / {fmtInt(quality.ifc.objects)} đối tượng
                 </span>
               </button>
             </div>
-            <div className="role-quality-list">
+            <div className="console-legend">
               {quality.byDiscipline.map((row) => (
-                <div key={row.discipline} className="role-quality-row">
-                  <span className="role-quality-row__label">{row.label}</span>
-                  <span className="role-quality-row__value tabular">
-                    Naming {fmtPct(row.namingRate)} · IFC {fmtPct(row.ifcRate)}
-                  </span>
-                </div>
+                <span key={row.discipline} className="console-legend__item" title={`${row.label}: Naming ${fmtPct(row.namingRate)} · IFC ${fmtPct(row.ifcRate)}`}>
+                  <strong>{row.discipline}</strong>
+                  <span className="tabular">{fmtPct(row.ifcRate)}</span>
+                </span>
               ))}
             </div>
           </Panel>
@@ -569,56 +504,60 @@ export function RoleDashboard({
           <Panel
             className="role-panel"
             title="Bộ quy tắc IFC"
-            actions={
-              <button type="button" className="cell-link" onClick={() => open(quality.drill.failed_ifc)}>
-                Xem file lỗi
-              </button>
-            }
+            actions={<PanelAction label="Xem file lỗi" onClick={() => open(quality.drill.failed_ifc)} />}
           >
-            <div className="role-rules">
-              {quality.rules.map((rule) => (
-                <button
-                  key={`${rule.ruleSet}-${rule.ruleVersion}`}
-                  type="button"
-                  className="role-rule"
-                  onClick={() => open(quality.drill.failed_ifc)}
-                >
-                  <span className="role-rule__main">
-                    <span className="role-rule__name">
-                      {rule.ruleSet} · {rule.ruleVersion}
-                    </span>
-                    <span className="role-rule__meta">
-                      {fmtInt(rule.files)} tệp, {fmtInt(rule.passed)} đạt, {fmtInt(rule.failed)} lỗi
-                    </span>
-                  </span>
-                  <StatusBadge status={rule.status} label={rule.statusLabel} small />
-                </button>
-              ))}
-            </div>
+            <table className="data-table console-table">
+              <thead>
+                <tr>
+                  <th scope="col">Quy tắc</th>
+                  <th scope="col">Phiên bản</th>
+                  <th scope="col" className="align-right">Lỗi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {quality.rules.map((rule) => (
+                  <tr key={`${rule.ruleSet}-${rule.ruleVersion}`}>
+                    <th scope="row">{rule.ruleSet}</th>
+                    <td>{rule.ruleVersion}</td>
+                    <td className="align-right tabular">
+                      <button
+                        type="button"
+                        className="console-inline-action"
+                        onClick={() => open(quality.drill.failed_ifc)}
+                        title={`${fmtInt(rule.files)} tệp, ${fmtInt(rule.passed)} đạt, ${fmtInt(rule.failed)} lỗi`}
+                      >
+                        {fmtInt(rule.failed)}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Panel>
         );
     }
   };
 
   return (
-    <div className="page page--role-dashboard" data-role={role.code} data-scope={scopeLevel}>
-      <header className="masthead">
+    <div className="page page--role-dashboard page--role-console" data-role={role.code} data-scope={scopeLevel}>
+      <header className="masthead masthead--console">
         <div className="masthead__main">
-          <nav className="breadcrumb" aria-label="Vị trí trang">
-            <a href="#/vi-tri">TEDI CDE</a>
-            <span className="breadcrumb__sep" aria-hidden="true">
-              /
-            </span>
-            <a href="#/vi-tri">Chọn vai trò</a>
-            <span className="breadcrumb__sep" aria-hidden="true">
-              /
-            </span>
-            <span className="breadcrumb__current">{role.name}</span>
-          </nav>
           <div className="title-row">
             <h1 className="page-title">{role.name}</h1>
-            <span className="chip chip--scope">{role.code}</span>
-            <span className="chip">{group?.label ?? role.group}</span>
+            {activeUser ? (
+              <button
+                type="button"
+                className="console-user"
+                onClick={onChangeName}
+                aria-label={`Đổi họ tên người dùng: ${activeUser.name}`}
+                title={`${activeUser.unit} · Đổi họ tên`}
+              >
+                <span className="console-user__initials" aria-hidden="true">
+                  {initialsOf(activeUser.name)}
+                </span>
+                <span className="console-user__name">{activeUser.name}</span>
+              </button>
+            ) : null}
           </div>
         </div>
         <div className="masthead__controls">
@@ -631,74 +570,55 @@ export function RoleDashboard({
           />
           <button
             type="button"
-            className="btn masthead__action"
+            className="console-role-button"
             onClick={onChangeRole}
             aria-label="Đổi vai trò"
+            title="Đổi vai trò"
           >
-            <Icon name="roles" size={16} />
-            <span className="masthead__action-label">Đổi vai trò</span>
+            <Icon name="roles" size={17} />
           </button>
         </div>
       </header>
 
-      {activeUser ? (
-        <section className="role-users" aria-label="Người dùng đang xem">
-          <span className="role-users__label">Người dùng</span>
-          <div className="role-users__list" role="group" aria-label="Hồ sơ người dùng">
-            <button
-              type="button"
-              className="role-user is-active"
-              aria-pressed="true"
-              onClick={onChangeName}
-              title="Bấm để đổi họ và tên"
-            >
-              <span className="role-user__name">{activeUser.name}</span>
-              <span className="role-user__unit">{activeUser.unit} · Đổi họ tên</span>
-            </button>
-          </div>
-        </section>
-      ) : null}
-
-      <section className="role-metrics" aria-label="Chỉ số trọng tâm của vai trò">
-        {workspace.metrics.map((item) => {
-          const drill = item.drill ? resolveDrill(item.drill, roleView, project, quality, exec) : undefined;
+      <section className="console-metrics" aria-label="Chỉ số trọng tâm">
+        {consoleView.metrics.map((item) => {
           const content = (
             <>
-              <span className="role-metric__label">{item.label}</span>
-              <span className="role-metric__value tabular">
-                {item.value}
-                {item.unit ? <span className="role-metric__unit">{item.unit}</span> : null}
+              <span className="console-metric__top">
+                <span className={`console-metric__dot console-metric__dot--${item.tone}`} aria-hidden="true" />
+                <span className="console-metric__label">{item.label}</span>
               </span>
-              <span className="role-metric__sub">{item.sub}</span>
+              <span className="console-metric__value tabular">
+                {item.value}
+                {item.unit ? <span className="console-metric__unit">{item.unit}</span> : null}
+              </span>
             </>
           );
-          return drill ? (
+          return item.drill ? (
             <button
               key={item.key}
               type="button"
-              className={`role-metric role-metric--${item.tone ?? 'neutral'}`}
-              onClick={() => open(drill)}
-              aria-label={`${item.label}: ${item.value}. ${item.sub}. Bấm để xem bản ghi gốc`}
+              className={`console-metric console-metric--${item.tone}`}
+              onClick={() => openRef(item.drill!)}
+              aria-label={`${item.label}: ${item.value}${item.unit ?? ''}. ${item.detail}`}
+              title={item.detail}
             >
               {content}
-              <span className="role-metric__go" aria-hidden="true">
+              <span className="console-metric__go" aria-hidden="true">
                 <Icon name="arrowRight" size={14} />
               </span>
             </button>
           ) : (
-            <div
-              key={item.key}
-              className={`role-metric role-metric--${item.tone ?? 'neutral'} role-metric--static`}
-            >
+            <div key={item.key} className={`console-metric console-metric--static console-metric--${item.tone}`} title={item.detail}>
               {content}
             </div>
           );
         })}
       </section>
 
-      <section className="role-functions" aria-label="Chức năng của vai trò">
-        <div className="role-functions__tabs" role="tablist" aria-label={`Chức năng theo vai trò ${role.code}`}>
-          {workspace.functions.map((tab, index) => {
+      <nav className="console-tabs-wrap" aria-label="Chức năng">
+        <div className="console-tabs" role="tablist" aria-label={`Chức năng theo vai trò ${role.code}`}>
+          {consoleView.functions.map((tab, index) => {
             const selected = tab.id === activeFunction.id;
             return (
               <button
@@ -709,79 +629,53 @@ export function RoleDashboard({
                 aria-selected={selected}
                 aria-controls={`role-panel-${tab.id}`}
                 tabIndex={selected ? 0 : -1}
-                className={`role-function-tab${selected ? ' is-active' : ''}`}
+                className={`console-tab${selected ? ' is-active' : ''}`}
                 onClick={() => setFunctionId(tab.id)}
                 onKeyDown={(event) => {
                   if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
                   event.preventDefault();
                   const offset = event.key === 'ArrowRight' ? 1 : -1;
-                  const next = workspace.functions[(index + offset + workspace.functions.length) % workspace.functions.length];
+                  const next =
+                    consoleView.functions[(index + offset + consoleView.functions.length) % consoleView.functions.length];
                   setFunctionId(next.id);
                   document.getElementById(`role-tab-${next.id}`)?.focus();
                 }}
               >
-                <span className="role-function-tab__label">{tab.label}</span>
-                {tab.badge ? <span className="role-function-tab__badge tabular">{tab.badge}</span> : null}
+                <span>{tab.label}</span>
+                {tab.badge ? <span className="console-tab__badge tabular">{tab.badge}</span> : null}
               </button>
             );
           })}
         </div>
-      </section>
+      </nav>
 
       <div
-        className="role-grid"
+        className="console-grid"
         role="tabpanel"
         id={`role-panel-${activeFunction.id}`}
         aria-labelledby={`role-tab-${activeFunction.id}`}
       >
-        {activeFunction.panels.map((spec) => {
-          const action = spec.action;
-          return (
-            <div key={spec.key} className={`role-block role-block--${spec.span}`} data-panel={spec.key}>
-              <Panel
-                className="role-panel"
-                title={spec.title}
-                meta={spec.meta}
-                actions={
-                  action ? (
-                    <button type="button" className="cell-link" onClick={() => openRef(action.drill)}>
-                      {action.label}
-                    </button>
-                  ) : undefined
-                }
-              >
-                {renderPanelBody(spec)}
-              </Panel>
-            </div>
-          );
-        })}
-        {(activeFunction.visuals ?? []).map((visual) => (
-          <div key={visual} className="role-block role-block--full" data-visual={visual}>
+        {activeFunction.panels.map((panel) => (
+          <div key={panel.key} className={`console-block console-block--${panel.span}`} data-panel={panel.key}>
+            <Panel
+              className="role-panel"
+              title={panel.title}
+              actions={
+                panel.actionDrill ? (
+                  <PanelAction label={`Xem tất cả ${panel.title}`} onClick={() => openRef(panel.actionDrill!)} />
+                ) : undefined
+              }
+            >
+              {renderBody(panel)}
+            </Panel>
+          </div>
+        ))}
+        {activeFunction.visuals.map((visual) => (
+          <div key={visual} className="console-block console-block--full" data-visual={visual}>
             {renderVisual(visual)}
           </div>
         ))}
       </div>
-
-      {dashboards.length > 0 ? (
-        <p className="role-links">
-          <span className="role-links__label">Dashboard liên quan</span>
-          {dashboards.map((dashboard) => {
-            const href = dashboardHref(dashboard, periodId);
-            return href ? (
-              <a key={dashboard.id} className="cell-link" href={href}>
-                {dashboard.routeLabel}
-                <Icon name="arrowRight" size={13} />
-              </a>
-            ) : null;
-          })}
-        </p>
-      ) : null}
-
-      <p className="page-note">
-        Vai trò {positionLabel(role.code)} · phạm vi {role.scope.toLowerCase()}
-        {activeUser ? ` · hồ sơ ${activeUser.name} (${activeUser.unit})` : ''}. Mọi con số trên dashboard lấy từ bản
-        ghi gốc kỳ {project.periodLabel}; bấm thẻ hoặc dòng để mở danh sách chi tiết khớp 100% (UAT-12).
-      </p>
 
       <DrilldownDrawer key={detail?.key ?? 'closed'} payload={detail} onClose={() => setDetail(null)} />
     </div>

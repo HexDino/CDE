@@ -7,7 +7,7 @@ Bản dựng giao diện dashboard theo bộ tài liệu phân tích chỉ số 
 ```bash
 npm install
 npm run dev        # http://127.0.0.1:5180
-npm test           # 35 test node:test trên domain, fixture và xuất báo cáo
+npm test           # 36 test node:test trên domain, fixture, adapter console và xuất báo cáo
 npm run lint       # oxlint
 npm run build      # tsc -b && vite build -> dist/
 ```
@@ -31,7 +31,9 @@ Yêu cầu Node ≥ 22 (đã chạy và kiểm chứng trên Node 24). Cổng de
 - **Drill-down**: bấm mọi thẻ KPI, thanh cổng C1–C9, thanh lý do trả lại, dòng ngoại lệ, thẻ tổng hợp, hàng đợi trung tâm hoặc tế bào ma trận đều mở hộp thoại giữa màn hình (modal rộng tới 1320px) hiển thị trọn bảng bản ghi gốc không cần cuộn ngang; bấm dòng xem chi tiết từng bản ghi; tìm kiếm trong danh sách; xuất CSV danh sách đang xem.
 - **Lọc**: kỳ báo cáo (Tuần 51/2026, 50/2026, 49/2026 — delta so kỳ trước được tính lại), bộ môn (Tất cả, Cầu, Đường, Hầm — tổng 3 bộ môn bằng "tất cả"). Bộ lọc lưu trên URL, chia sẻ được link.
 - **Xuất**: nút "Xuất báo cáo tuần" tải file HTML độc lập, sẵn sàng in A4; "Xuất CSV ma trận" tải ma trận điều hành.
-- **Giao diện "Bàn điều độ giấy kỹ thuật"**: sidebar sáng thu gọn được (72px, nhớ trạng thái trong `localStorage`; thành thanh trên cuộn ngang khi màn < 960px), hai nút icon ở đáy sidebar (đổi nền, thu gọn), bỏ truyền thuyết badge trùng lặp và các câu chú thích nhỏ; bảng màu xanh kỹ thuật không dùng màu đen, dải "Cần chú ý trong tuần này" nền cam nhạt (sinh từ trạng thái KPI), bảng chỉ số 7 ô gọn (mã + badge, tên, giá trị mono lớn, diễn giải/ngưỡng, thước so với ngưỡng, số bản ghi khoan được), cổng C1–C9 chia 2 cột trên màn rộng; các panel ghép bằng đường kẻ mảnh không đổ bóng; tiêu đề không kèm câu mô tả nhỏ. Trang dự án rút từ ~2530px xuống ~1710px ở 1440×900 (KPI, biểu đồ và trạng thái nằm gọn trong màn đầu). Biểu đồ dùng chuẩn chung (đường cong mượt, vùng dự báo, cờ mốc, tooltip khi rê, nhãn trục đọc được cả trên điện thoại). Sáng/tối (lưu `localStorage`, nền tối than khói trung tính `#17191d`, surface `#1f2228`), responsive 1440 / 1280 / 1024 / 390, bàn phím (Esc đóng hộp thoại, focus trap, `aria-current`, `aria-label`), không biểu đồ tròn, không xếp hạng cá nhân.
+- **Giao diện "Oracle Cloud Console"** (redesign 2026-12-18, chuẩn đầy đủ ở `DESIGN.md`): **điều hướng tối, nội dung sáng dày đặc nhưng phân tầng rõ** — sidebar nền `#151a23` với vạch nhấn `inset 3px` cho mục đang chọn, thu gọn còn ~68px chỉ icon (nhớ trạng thái trong `localStorage`, thành thanh trên cuộn ngang khi màn < 960px); thanh trên `.console-topbar` cao 52px chỉ còn công cụ icon (thu gọn, tìm kiếm, đổi nền), không lặp lại tiêu đề trang. Một màu nhấn duy nhất là xanh Oracle `#0068b7` (nền tối `#52a8ff`); trạng thái diễn đạt bằng chấm màu + badge ngắn ("Chờ", "Trả lại", "Quá hạn"), không bằng câu giải thích.
+- **Dashboard vai trò dùng lớp trình bày rút gọn** (`src/domain/roleConsole.ts`): mỗi vai trò hiển thị 3–4 thẻ đo phẳng (chấm trạng thái + nhãn 12px + giá trị mono 30px, diễn giải dồn vào `title`/`aria-label`), tab gạch chân kiểu console kèm badge đếm, lưới panel phẳng viền 1px không đổ bóng, hành động panel chỉ còn icon mũi tên, mỗi tab tối đa một biểu đồ. Adapter cắt mạnh chữ phụ và giới hạn số dòng (list/timeline ≤ 4, bars/table ≤ 5) nhưng **giữ nguyên giá trị số, thứ tự panel và mọi liên kết khoan sâu** — test `roleConsole.test.mjs` chốt bất biến này trên cả 24 vai trò, nên UAT-12 không đổi. Mỗi tab vai trò chỉ còn ~70–210 từ (trước đây dày gấp nhiều lần).
+- Trang dự án rút từ ~2530px xuống ~1710px ở 1440×900 (KPI, biểu đồ và trạng thái nằm gọn trong màn đầu). Bảng màu không dùng đen; dải "Cần chú ý trong tuần này" nền trung tính ấm nhạt (sinh từ trạng thái KPI); bảng chỉ số 7 ô gọn (mã + badge, tên, giá trị mono lớn, diễn giải/ngưỡng, thước so với ngưỡng, số bản ghi khoan được), cổng C1–C9 chia 2 cột trên màn rộng; tiêu đề không kèm câu mô tả nhỏ. Biểu đồ dùng chuẩn chung (đường cong mượt, vùng dự báo, cờ mốc, tooltip khi rê, nhãn trục đọc được cả trên điện thoại). Sáng/tối (lưu `localStorage`, nền tối than khói trung tính `#15181d`, surface `#1e2229`), responsive 1440 / 1280 / 1024 / 390, bàn phím (Esc đóng hộp thoại, focus trap, tab role dùng ArrowLeft/ArrowRight với roving `tabIndex`, `aria-current`, `aria-label`), không biểu đồ tròn, không xếp hạng cá nhân.
 
 ## Kịch bản demo nhanh
 
@@ -56,12 +58,14 @@ src/
     positions.ts     # Dựng dashboard theo vị trí: số liệu khoan sâu từ bản ghi gốc theo phạm vi vai trò + gắn workspace
     roleScope.ts     # Phân tầng phạm vi dữ liệu 6 cấp, lọc dataset/workspace theo vai trò, bỏ liên kết vượt phạm vi
     roleAccess.ts    # Quyền truy cập trang/sidebar theo vai trò + lưu vai trò đang chọn
+    roleConsole.ts   # Adapter trình bày: RoleWorkspace -> RoleConsoleView rút gọn theo Oracle Console (nhãn tuyển chọn, cắt dòng, giữ nguyên số + drill)
     trends.ts        # Chuỗi xu hướng 8 tuần cho vai trò, điểm cuối khớp chỉ số kỳ đang xem
     evaluate.test.mjs
     pages.test.mjs   # Khóa bất biến UAT-12 cho 3 trang bổ sung
     positions.test.mjs # Khóa danh mục 24 vị trí, 24 workspace khác nhau, 73 tab chức năng riêng, phân tầng phạm vi TCT→cá nhân, drill ref hợp lệ và bất biến UAT-12
     demoUsers.test.mjs # Khóa 72 hồ sơ mẫu và hồ sơ theo họ tên nhập (dữ liệu khác nhau, UAT-12)
     trends.test.mjs  # Khóa xu hướng 8 tuần khớp KPI, hàng đợi và chất lượng dữ liệu kỳ đang xem
+    roleConsole.test.mjs # Khóa adapter console trên 24 vai trò: đủ metric, giá trị + drill sao chép nguyên vẹn, giới hạn số dòng panel
   data/
     repository.ts    # Điểm chọn nguồn dữ liệu duy nhất
     mock/fixtures.ts # Bản ghi gốc mô phỏng 3 kỳ, 6 dự án điều hành
@@ -74,13 +78,14 @@ src/
   app/               # Router hash đơn giản (useHashRoute, parseHash, buildHash)
   hooks/useAsyncData.ts
   theme/ThemeContext.tsx
-  components/        # AppShell (sidebar + khung nội dung), ui/ (Drawer, SelectField, Panel, StatusBadge, States),
-                     # role/ (RoleChooser, NamePrompt nhập họ tên trước khi mở dashboard, RoleDashboard),
+  components/        # AppShell (sidebar tối + console-topbar + khung nội dung), ui/ (Drawer, SelectField, Panel, StatusBadge, States),
+                     # role/ (RoleChooser, NamePrompt nhập họ tên trước khi mở dashboard, RoleDashboard dùng RoleConsoleView),
                      # charts/ (SVG thuần), dashboard/ (AttentionBand, KpiCard dạng dòng sổ, GateFlowPanel, ReturnReasonPanel, DrilldownDrawer)
   pages/             # ProjectDashboardPage, ExecutiveDashboardPage, MyTasksPage, PositionsPage, SearchPage, ModelQualityPage, DefinitionsPage
   styles/
-    tokens.css       # Token Astryx (reset, astryx.css, theme-neutral) + token chữ/màu/khoảng cách TEDI
-    app.css          # Bố cục và thành phần
+    tokens.css       # Token Astryx (reset, astryx.css, theme-neutral) + token chữ/màu/khoảng cách TEDI (nav tối, accent Oracle blue, chart)
+    app.css          # Bố cục và thành phần chung
+    console.css      # Khung console + lớp trình bày dashboard vai trò (metric card, underline tab, lưới block, feed/bars/steps/checks/matrix)
 ```
 
 ## Nguyên tắc dữ liệu: một nguồn, mọi số đều khoan được
@@ -121,14 +126,15 @@ Lưu ý: `ProjectDashboardView` và `ExecutiveDashboardView` chứa sẵn cả `
 
 ## Quy ước giao diện
 
-- **Thiết kế lại 16/12/2026** theo hướng "Bàn điều độ giấy kỹ thuật" (áp dụng Hallmark, Impeccable, Astryx); sản phẩm ghi ở `PRODUCT.md`. Logic khoan sâu, lọc, xuất và lớp dữ liệu giữ nguyên. Bản tinh chỉnh sau phản hồi: sidebar sáng thay thanh trên, bỏ mọi mảng đen (dải cảnh báo nền cam nhạt, mực xanh `#1e2d48`, dark theme than khói trung tính `#17191d` / surface `#1f2228` thay cho xanh mực cũ vì quá ngả xanh), bỏ câu mô tả nhỏ dưới tiêu đề trang và tiêu đề panel. Chuẩn biểu đồ ở `DESIGN.md` mục 6.
+- **Thiết kế lại 18/12/2026** theo hướng **"Oracle Cloud Console"** (áp dụng Hallmark, Impeccable, Astryx); sản phẩm ghi ở `PRODUCT.md`. Bối cảnh: bản trước bị đánh giá rối chữ và quá nhiều văn bản. Ba thay đổi chính: (1) shell mới — sidebar tối + `.console-topbar` công cụ icon, bỏ nút đổi nền/thu gọn ở đáy sidebar và bỏ tiêu đề lặp trên topbar; (2) palette mới — accent xanh Oracle `#0068b7` thay cam TEDI, dark theme `#15181d`/`#1e2229`, thêm bộ token `--color-nav-*`; (3) **lớp adapter `roleConsole.ts`** cho 24 dashboard vai trò, cắt mạnh văn bản phụ và dồn diễn giải vào tooltip/drill-down. Logic khoan sâu, tính KPI, lọc, xuất và lớp dữ liệu giữ nguyên toàn bộ; `roleConsole.test.mjs` khóa bất biến "số và drill không đổi". Chuẩn biểu đồ ở `DESIGN.md` mục 7.
+- **Thiết kế 16/12/2026** theo hướng "Bàn điều độ giấy kỹ thuật": bỏ mọi mảng đen cho nội dung (mực xanh `#1a2433`), bỏ câu mô tả nhỏ dưới tiêu đề trang và tiêu đề panel, badge luôn có chữ thay vì chỉ màu.
 - **Tối ưu chiều cao trang dự án (16/12/2026)**: sổ KPI dạng dòng dài đổi thành bảng 7 ô `.kpi-board`/`.kpi-tile` (7 cột ở 1440px, 4 cột dưới 1400px, 3 cột dưới 760px, dưới 560px thành dòng hai tầng; caption trùng diễn giải tự ẩn), cổng C1–C9 gấp 2 cột, bảng ngoại lệ và đầu panel siết đệm. Chiều cao trang 1440px giảm còn ~1682px (từ ~2531px).
 - **Tối ưu riêng cho mobile (16/12/2026, ≤560px)**: chỉ trong `.page--project`, đổi thứ tự hiển thị bằng CSS `order` + `display: contents` cho `.sheet--overview` để biểu đồ S-curve lên ngay sau dải "Cần chú ý" (DOM và thứ tự tab giữ nguyên); đầu trang gói một hàng (select co đều, nút xuất chỉ còn icon), dải cảnh báo 4 dòng gọn, bảng KPI 7 dòng hai tầng, mỗi hồ sơ cần xử lý thành thẻ 2 dòng. Tại 390×844: biểu đồ nằm trọn trong màn hình đầu (đỉnh ~491px, khung 361px), chiều cao trang ~3243px (từ ~4086px); 360px ~3295px, không tràn ngang, không cắt tên/diễn giải.
 - Stack theo repo tham chiếu `duyphampc/BridgeComponentPositionFrontEnd`: React 19, Vite 8, TypeScript strict (`erasableSyntaxOnly`, `verbatimModuleSyntax`, import có đuôi `.ts/.tsx`), Astryx `@astryxdesign/core` + `@astryxdesign/theme-neutral` (`data-astryx-theme="neutral"`), oxlint.
 - Phông: **Inter** (toàn bộ giao diện, tiêu đề; hỗ trợ tiếng Việt) và **Geist Mono** (mọi số, mã KPI, mã hồ sơ, ngày tháng); khai báo token `--font-sans`, `--font-mono` trong `src/styles/tokens.css` và nạp từ Google Fonts trong `index.html`.
-- Thang chữ 11 / 12 / 13 / 14 / 15 / 17 / 20 / 26 / 28 / 36 px; trọng lượng 400 / 500 / 600 / 700; mọi số dùng `font-variant-numeric: tabular-nums`.
+- Thang chữ 11 / 12 / 13 / 14 / 15 / 17 / 20 / 26 / 30 / 36 px; trọng lượng 400 / 500 / 550 / 600 / 650 / 700; mọi số dùng `font-variant-numeric: tabular-nums`.
 - Định dạng số theo `vi-VN` (dấu phẩy thập phân, dấu chấm hàng nghìn) qua `fmtNum`/`fmtPct`.
-- Màu trạng thái chỉ xuất hiện theo ngưỡng: `ok` (Đạt), `warn` (Cảnh báo), `danger` (Vượt ngưỡng / Vượt SLA), `neutral` (Đang đo nền — KPI-03, KPI-07 chưa đặt ngưỡng trong thí điểm). Accent cam TEDI chỉ dùng cho hành động chính, lựa chọn hiện tại và thanh Pareto; dải "Cần chú ý" dùng nền giấy cam nhạt.
+- Màu trạng thái chỉ xuất hiện theo ngưỡng: `ok` (Đạt), `warn` (Cảnh báo), `danger` (Vượt ngưỡng / Vượt SLA), `neutral` (Đang đo nền — KPI-03, KPI-07 chưa đặt ngưỡng trong thí điểm). Accent xanh Oracle `--color-accent` (`#0068b7` nền sáng / `#52a8ff` nền tối) chỉ dùng cho hành động chính, lựa chọn hiện tại, tab đang mở và vạch nhấn điều hướng; dải "Cần chú ý" dùng nền trung tính ấm nhạt để không cạnh tranh với accent.
 - Thước ngưỡng trong bảng chỉ số: mỗi `KpiView` có thêm `meter { value, max, threshold, higherIsBetter, caption }` (tính trong `src/domain/evaluate.ts`), nên thước luôn khớp công thức và trạng thái.
 - Biểu đồ là SVG thuần trong `src/components/charts/` (không thêm thư viện chart): đường cong monotone (`chart.ts`), lưới ngang 1px, một trục y, cờ mốc, vùng dự báo, tooltip khi rê và chú giải dùng chung (`.chart*`); `useChartWidth` đo bề rộng thật để chữ trục luôn đúng cỡ CSS trên mobile.
 - **Hộp thoại khoan sâu thay drawer bên (16/12/2026)**: bỏ drawer trượt phải 720px (bảng phải cuộn ngang, che mất cột); chuyển thành modal giữa màn hình rộng tới 1320px, bảng `width: 100%` tự xuống dòng nên hiển thị trọn 4–7 cột ở desktop (kiểm tra 1440px và 1280px: không cuộn ngang); dưới 641px modal toàn màn hình và mỗi dòng bảng thành thẻ `nhãn: giá trị`; khoá cuộn cả `html` lẫn `body` khi mở.

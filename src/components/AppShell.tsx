@@ -31,15 +31,13 @@ function Sidebar({
   collapsed: boolean;
   onToggleCollapsed: () => void;
 }) {
-  const { theme, toggleTheme } = useTheme();
-  const themeLabel = theme === 'light' ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng';
   const collapseLabel = collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng';
   const visibleItems = NAV_ITEMS.filter((item) => canAccessRoute(roleCode, item.id));
   return (
     <aside id="app-sidebar" className="sidebar" aria-label="Điều hướng chính">
       <div className="sidebar__top">
         <a className="sidebar__brand" href={navHref('vi-tri')} aria-label="TEDI CDE – chọn vai trò để xem dashboard">
-          <BrandMark size={30} />
+          <BrandMark size={28} />
           <span className="brand__name">TEDI CDE</span>
         </a>
       </div>
@@ -66,15 +64,6 @@ function Sidebar({
       <div className="sidebar__actions">
         <button
           type="button"
-          className="sidebar__tool"
-          onClick={toggleTheme}
-          aria-label={themeLabel}
-          title={themeLabel}
-        >
-          <Icon name={theme === 'light' ? 'moon' : 'sun'} size={17} />
-        </button>
-        <button
-          type="button"
           className="sidebar__tool sidebar__tool--collapse"
           onClick={onToggleCollapsed}
           aria-label={collapseLabel}
@@ -89,6 +78,54 @@ function Sidebar({
   );
 }
 
+function ConsoleTopbar({
+  roleCode,
+  collapsed,
+  onToggleCollapsed,
+}: {
+  roleCode: string | null;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+}) {
+  const { theme, toggleTheme } = useTheme();
+  const themeLabel = theme === 'light' ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng';
+  const collapseLabel = collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng';
+  const searchHref = canAccessRoute(roleCode, 'tim-kiem') ? navHref('tim-kiem') : null;
+  return (
+    <header className="console-topbar">
+      <div className="console-topbar__start">
+        <button
+          type="button"
+          className="console-topbar__tool console-topbar__tool--desktop"
+          onClick={onToggleCollapsed}
+          aria-label={collapseLabel}
+          aria-expanded={!collapsed}
+          aria-controls="app-sidebar"
+          title={collapseLabel}
+        >
+          <Icon name="panelLeft" size={17} />
+        </button>
+      </div>
+      <div className="console-topbar__end">
+        {searchHref ? (
+          <a className="console-topbar__tool" href={searchHref} title="Tìm kiếm" aria-label="Tìm kiếm">
+            <Icon name="search" size={17} />
+          </a>
+        ) : null}
+        <button
+          type="button"
+          className="console-topbar__tool"
+          onClick={toggleTheme}
+          aria-label={themeLabel}
+          title={themeLabel}
+        >
+          <Icon name={theme === 'light' ? 'moon' : 'sun'} size={17} />
+        </button>
+      </div>
+    </header>
+  );
+}
+
 export function AppShell({ active, roleCode, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
 
@@ -100,9 +137,11 @@ export function AppShell({ active, roleCode, children }: AppShellProps) {
     }
   }, [collapsed]);
 
+  const toggleCollapsed = () => setCollapsed((value) => !value);
+
   return (
     <ThemeProvider>
-      <div className={`app-shell${collapsed ? ' is-sidebar-collapsed' : ''}`}>
+      <div className={`app-shell app-shell--console${collapsed ? ' is-sidebar-collapsed' : ''}`}>
         <a className="skip-link" href="#main-content">
           Bỏ qua điều hướng
         </a>
@@ -110,12 +149,19 @@ export function AppShell({ active, roleCode, children }: AppShellProps) {
           active={active}
           roleCode={roleCode}
           collapsed={collapsed}
-          onToggleCollapsed={() => setCollapsed((value) => !value)}
+          onToggleCollapsed={toggleCollapsed}
         />
-        <div className="app-frame">
-          <main className="app-main" id="main-content">
-            {children}
-          </main>
+        <div className="app-console">
+          <ConsoleTopbar
+            roleCode={roleCode}
+            collapsed={collapsed}
+            onToggleCollapsed={toggleCollapsed}
+          />
+          <div className="app-frame">
+            <main className="app-main" id="main-content">
+              {children}
+            </main>
+          </div>
         </div>
       </div>
     </ThemeProvider>

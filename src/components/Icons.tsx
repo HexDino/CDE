@@ -124,6 +124,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="m13 7 5 5-5 5M6 7l5 5-5 5" />
     </>
   ),
+  panelLeft: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M10 4v16" />
+    </>
+  ),
   arrowUp: <path d="M12 19V5M6 11l6-6 6 6" />,
   arrowDown: <path d="M12 5v14M6 13l6 6 6-6" />,
   check: <path d="m5 12 4 4 10-10" />,
