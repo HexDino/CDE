@@ -125,3 +125,13 @@ export function makeCustomUser(roleCode: string, fullName: string): DemoUser | n
     unit: units[seed % units.length],
   };
 }
+
+/** Tên mẫu gợi ý trong popup dùng đúng hồ sơ demo (id/đơn vị); tên khác sinh hồ sơ riêng. */
+export function userForRoleName(roleCode: string, fullName: string): DemoUser | null {
+  const name = normalizeFullName(fullName);
+  if (!name) return null;
+  const demo = demoUsersFor(roleCode).find(
+    (user) => user.name.toLocaleLowerCase('vi') === name.toLocaleLowerCase('vi'),
+  );
+  return demo ?? makeCustomUser(roleCode, name);
+}

@@ -54,6 +54,15 @@ const SCOPE_LEVEL_LABEL: Record<RoleScopeLevel, string> = {
   'goi-ngoai': 'Phạm vi: Gói ngoài',
 };
 
+const SCOPE_LEVEL_GUIDE: Record<RoleScopeLevel, string> = {
+  'toan-tct': 'Nhìn toàn bộ hồ sơ, dự án và chỉ số của Tổng công ty.',
+  'du-an': 'Chỉ xem dữ liệu thuộc dự án được phân công.',
+  'bo-mon': 'Chỉ xem bản ghi thuộc bộ môn được phân công.',
+  'don-vi': 'Chỉ xem hồ sơ và phần việc của đơn vị sản xuất.',
+  'ca-nhan': 'Chỉ xem việc, hồ sơ bị trả lại, vấn đề và mô hình được giao.',
+  'goi-ngoai': 'Chỉ xem hồ sơ trong gói hoặc tài khoản ngoài được chỉ định.',
+};
+
 function dashboardHref(
   dashboard: { route?: string; routeParams?: Record<string, string> },
   periodId: string,
@@ -673,6 +682,16 @@ export function RoleDashboard({
           </div>
         </section>
       ) : null}
+
+      <section className="role-scope-bar" aria-label="Phạm vi dữ liệu được xem">
+        <span className="role-scope-bar__icon" aria-hidden="true">
+          <Icon name="info" size={15} />
+        </span>
+        <span className="role-scope-bar__text">
+          <span className="role-scope-bar__title">Phạm vi dữ liệu: {role.scope}</span>
+          <span className="role-scope-bar__hint">{SCOPE_LEVEL_GUIDE[scopeLevel]}</span>
+        </span>
+      </section>
 
       <section className="role-metrics" aria-label="Chỉ số trọng tâm của vai trò">
         {workspace.metrics.map((item) => {

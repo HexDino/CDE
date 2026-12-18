@@ -7,6 +7,7 @@ import {
   findDemoUser,
   makeCustomUser,
   normalizeFullName,
+  userForRoleName,
 } from './demoUsers.ts';
 import { POSITION_ROLES } from './roles.ts';
 import { buildPositionsView } from './positions.ts';
@@ -161,5 +162,18 @@ test('entered full name creates a deterministic role profile with distinct data 
       JSON.stringify(roleSecond.workspace),
       `${role.code} phải có dữ liệu khác nhau giữa hai họ tên`,
     );
+  }
+});
+
+test('sample names resolve to the matching demo profile, other names stay custom', () => {
+  for (const role of POSITION_ROLES) {
+    for (const demo of demoUsersFor(role.code)) {
+      const resolved = userForRoleName(role.code, demo.name);
+      assert.deepEqual(resolved, demo, `${role.code} phải khớp hồ sơ mẫu ${demo.name}`);
+      assert.equal(resolved.unit, demo.unit);
+    }
+    const custom = userForRoleName(role.code, 'Nguyễn Văn An');
+    assert.deepEqual(custom, makeCustomUser(role.code, 'Nguyễn Văn An'));
+    assert.equal(userForRoleName(role.code, '   '), null);
   }
 });

@@ -14,9 +14,10 @@ import {
 } from './roles.ts';
 import { buildProjectDataset } from '../data/mock/fixtures.ts';
 import { buildUserProjectDataset } from '../data/mock/userVariants.ts';
-import { makeCustomUser } from './demoUsers.ts';
+import { DEMO_USERS_BY_ROLE, makeCustomUser } from './demoUsers.ts';
 import { roleScopeLevel, scopedDatasetForRole } from './roleScope.ts';
 
+const PERIOD_ID = '2026-T51';
 const T51 = buildProjectDataset('2026-T51');
 const T50 = buildProjectDataset('2026-T50');
 
@@ -237,15 +238,15 @@ test('scope levels narrow visibility from corporate overview to personal slice',
   assert.equal(levels.find((item) => item.code === 'LD_TP').level, 'goi-ngoai');
 
   const roleByName = Object.fromEntries(POSITION_ROLES.map((role) => [role.code, role]));
-  const base = buildProjectDataset(T51);
+  const base = buildProjectDataset(PERIOD_ID);
   const scopedKs = scopedDatasetForRole(roleByName.KS_TH, base);
   assert.ok(scopedKs.overdueTasks.length < base.overdueTasks.length);
   assert.ok(scopedKs.gateQueue.length < base.gateQueue.length);
   assert.ok(scopedKs.issues.length < base.issues.length);
   assert.equal(scopedDatasetForRole(roleByName.TGD, base).overdueTasks.length, base.overdueTasks.length);
 
-  const tgdDs = buildUserProjectDataset(T51, makeCustomUser('TGD', 'Nguyễn Văn An'));
-  const ksDs = buildUserProjectDataset(T51, makeCustomUser('KS_TH', 'Nguyễn Văn An'));
+  const tgdDs = buildUserProjectDataset(PERIOD_ID, makeCustomUser('TGD', 'Nguyễn Văn An'));
+  const ksDs = buildUserProjectDataset(PERIOD_ID, makeCustomUser('KS_TH', 'Nguyễn Văn An'));
   const tgdView = buildPositionsView(tgdDs, tgdDs.meta.periodLabel);
   const ksView = buildPositionsView(ksDs, ksDs.meta.periodLabel);
   const tgd = tgdView.roles.find((item) => item.role.code === 'TGD');
@@ -280,4 +281,75 @@ test('scope levels narrow visibility from corporate overview to personal slice',
     }
   }
   assert.ok(globalRefs.length > 0, 'cấp toàn TCT/dự án phải có liên kết phạm vi rộng');
+});
+
+test('demo profiles stay populated and scoped counts match role drills', () => {
+  for (const role of POSITION_ROLES) {
+    const profiles = [
+      ...DEMO_USERS_BY_ROLE[role.code],
+      makeCustomUser(role.code, 'Nguyễn Văn An'),
+    ];
+    for (const user of profiles) {
+      const ds = buildUserProjectDataset(PERIOD_ID, user);
+      const roleView = buildPositionsView(ds, ds.meta.periodLabel).roles.find(
+        (item) => item.role.code === role.code,
+      );
+      assert.ok(roleView, `${role.code} thiếu view`);
+      for (const metric of roleView.workspace.metrics) {
+        assert.ok(
+          !['0', '0%', '—', '0 ngày'].includes(metric.value),
+          `${role.code}/${user.id}: chỉ số rỗng ${metric.label}`,
+        );
+        if (
+          metric.drill?.scope === 'role' &&
+          /^[0-9.]+$/.test(metric.value)
+        ) {
+          const expected = roleView.drill[metric.drill.category].rows.length;
+          const actual = Number(metric.value.replace(/\./g, ''));
+          assert.equal(actual, expected, `${role.code}/${user.id}: ${metric.label} lệch drill`);
+        }
+      }
+      for (const tab of roleView.workspace.functions) {
+        for (const spec of tab.panels) {
+          const body = spec.body;
+          if (body.kind === 'list' || body.kind === 'timeline') {
+            assert.ok(body.items.length > 0, `${role.code}/${user.id}: ${spec.title} rỗng`);
+          } else if (body.kind === 'bars') {
+            assert.ok(body.items.length > 0 && body.items.some((item) => item.value > 0), `${role.code}/${user.id}: ${spec.title} rỗng`);
+          } else if (body.kind === 'table') {
+            assert.ok(body.rows.length > 0, `${role.code}/${user.id}: ${spec.title} rỗng`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('same full name across roles sees nested slices of one dataset', () => {
+  const name = 'Nguyễn Văn An';
+  const perRole = POSITION_ROLES.map((role) => {
+    const ds = buildUserProjectDataset(PERIOD_ID, makeCustomUser(role.code, name));
+    const roleView = buildPositionsView(ds, ds.meta.periodLabel).roles.find(
+      (item) => item.role.code === role.code,
+    );
+    return {
+      role,
+      summary: roleView.summary,
+      raw: [ds.gateQueue.length, ds.overdueTasks.length, ds.issues.length, ds.returns.length].join(','),
+    };
+  });
+  assert.equal(new Set(perRole.map((item) => item.raw)).size, 1, 'cùng họ tên phải cùng tổng bản ghi gốc');
+  const tgd = perRole.find((item) => item.role.code === 'TGD');
+  for (const item of perRole) {
+    for (const category of ['overdue', 'pending', 'issues', 'returns']) {
+      assert.ok(
+        item.summary[category] <= tgd.summary[category],
+        `${item.role.code} thấy ${category} (${item.summary[category]}) vượt TGD (${tgd.summary[category]})`,
+      );
+    }
+  }
+  const ks = perRole.find((item) => item.role.code === 'KS_TH');
+  for (const category of ['overdue', 'pending', 'issues', 'returns']) {
+    assert.ok(ks.summary[category] < tgd.summary[category], `KS_TH phải ít hơn TGD ở ${category}`);
+  }
 });

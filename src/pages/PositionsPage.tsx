@@ -4,7 +4,7 @@ import { NamePrompt } from '../components/role/NamePrompt';
 import { RoleChooser } from '../components/role/RoleChooser';
 import { RoleDashboard } from '../components/role/RoleDashboard';
 import { DashboardSkeleton, ErrorState } from '../components/ui/States';
-import { makeCustomUser, normalizeFullName } from '../domain/demoUsers';
+import { normalizeFullName, userForRoleName } from '../domain/demoUsers';
 import { kpiRepository } from '../data/repository';
 import { POSITION_BY_CODE } from '../domain/roles';
 import type { PeriodOption } from '../domain/types';
@@ -33,7 +33,7 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
   const periodId = params.ky && periods.some((p) => p.id === params.ky) ? params.ky : periods[0].id;
   const activeRoleCode = params.vt && POSITION_BY_CODE[params.vt] ? params.vt : null;
   const activeName = normalizeFullName(params.ten ?? '') || null;
-  const activeUser = activeRoleCode && activeName ? makeCustomUser(activeRoleCode, activeName) : null;
+  const activeUser = activeRoleCode && activeName ? userForRoleName(activeRoleCode, activeName) : null;
   const activeUserId = activeUser?.id ?? null;
   const [lastRoleCode, setLastRoleCode] = useState<string>(readLastRole);
   /* Mở web là hiện popup chọn vai trò; chọn vai trò xong thì nhập họ và tên rồi mới mở dashboard. */

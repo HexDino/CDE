@@ -178,13 +178,17 @@ function snapshotFor(
 export function buildUserProjectDataset(periodId: string, user: DemoUser): ProjectDataset {
   const base = buildProjectDataset(periodId);
   const role = POSITION_BY_CODE[user.roleCode];
-  const rng = makeRng(hashSeed(`${user.id}|project|${periodId}`));
+  /* Bộ bản ghi gốc chỉ phụ thuộc họ tên + kỳ để mọi vai trò cùng một người nhìn thấy
+     các lát cắt lồng nhau của cùng một tập dữ liệu; vai trò chỉ quyết định phần được giao. */
+  const nameKey = user.name.toLocaleLowerCase('vi');
+  const rng = makeRng(hashSeed(`${nameKey}|project|${periodId}`));
+  const roleRng = makeRng(hashSeed(`${user.id}|role|${periodId}`));
   const personalCode = role?.scopeCodes?.[0] ?? role?.code ?? user.roleCode;
   const roleDiscipline = role ? roleScopeDiscipline(role) : undefined;
   const personalOwner = role
     ? roleScopeLevel(role) === 'ca-nhan' || (role.scoping === 'own' && !roleDiscipline)
     : false;
-  const suffix = user.id.replace(/[^A-Za-z0-9]/g, '');
+  const suffix = `u${hashSeed(nameKey).toString(36)}`;
 
 
   /* Hồ sơ theo hạn phát hành */
@@ -193,24 +197,22 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
   const lateIndexes = indexSet(rng, docCount, lateCount);
   const onTime: OnTimeRecord[] = Array.from({ length: docCount }, (_, i) => {
     const src = base.onTime[i % base.onTime.length];
-    const discipline = roleDiscipline && i % 4 === 0 ? roleDiscipline : src.discipline;
     const late = lateIndexes.has(i);
     const daysLate = late ? int(rng, 1, 9) : 0;
     const plannedDate = addDaysIso('2026-11-02', i * 2);
     const publishedDate = late ? addDaysIso(plannedDate, daysLate) : addDaysIso(plannedDate, -1);
     const gate = late ? pick(rng, ['C1', 'C2', 'C3', 'C4', 'C5'] as const) : null;
-    const personal = late && rng() < 0.25;
     return {
       id: `TEDI-${suffix}-${String(1000 + i)}`,
       title: src.title,
-      discipline,
+      discipline: src.discipline,
       plannedDate,
       publishedDate,
       onTime: !late,
       daysLate,
       holdingGate: gate,
-      holderRole: late ? (personal ? personalCode : pick(rng, HOLDER_POOL)) : '—',
-      holderUnit: late ? (personal ? user.unit : pick(rng, UNIT_POOL)) : '—',
+      holderRole: late ? pick(rng, HOLDER_POOL) : '—',
+      holderUnit: late ? pick(rng, UNIT_POOL) : '—',
     };
   });
 
@@ -224,7 +226,7 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
       id: `VIS-${suffix}-${String(i + 1).padStart(3, '0')}`,
       docId: `TEDI-${suffix}-V-${String(i + 1).padStart(3, '0')}`,
       title: src.title,
-      discipline: roleDiscipline && i % 5 === 0 ? roleDiscipline : src.discipline,
+      discipline: src.discipline,
       gate: pick(rng, GATES),
       enteredDate: entered,
       completedDate: addDaysIso(entered, Math.max(1, Math.round(workingDays))),
@@ -245,13 +247,19 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
       id: `KCS-${suffix}-${periodId}-${String(i + 1).padStart(3, '0')}`,
       docId: `TEDI-${suffix}-K-${String(i + 1).padStart(3, '0')}`,
       title: src.title,
-      discipline: roleDiscipline && i % 5 === 0 ? roleDiscipline : pick(rng, DISCIPLINES),
+      discipline: pick(rng, DISCIPLINES),
       gate: rng() < 0.55 ? 'C3' : 'C5',
       firstPass: !failed,
       reasonCode: failed ? pick(rng, REASONS) : null,
       date: addDaysIso('2026-11-18', i),
     };
   });
+  if (roleDiscipline) {
+    const firstPassIndex = kcsVisits.findIndex((item) => item.firstPass);
+    kcsVisits.forEach((item, i) => {
+      if (!item.firstPass || i < 8 || i === firstPassIndex) item.discipline = roleDiscipline;
+    });
+  }
 
   /* Vòng trình duyệt */
   const publishedCount = int(rng, 18, 30);
@@ -263,7 +271,7 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
       id: `PUB-${suffix}-${String(i + 1).padStart(3, '0')}`,
       docId: `TEDI-${suffix}-P-${String(i + 1).padStart(3, '0')}`,
       title: src.title,
-      discipline: roleDiscipline && i % 4 === 0 ? roleDiscipline : pick(rng, DISCIPLINES),
+      discipline: pick(rng, DISCIPLINES),
       rounds,
       publishedDate: addDaysIso('2026-11-20', i),
     };
@@ -271,16 +279,9 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
 
   /* Việc quá hạn */
   const overdueCount = int(rng, 8, 19);
-  const personalOverdue =
-    role?.scoping === 'org' ? 0 : Math.min(overdueCount, int(rng, 1, 5));
   const overdueTasks: OverdueTaskRecord[] = Array.from({ length: overdueCount }, (_, i) => {
     const src = base.overdueTasks[i % base.overdueTasks.length];
-    const personal = i < personalOverdue;
-    const gate = personal
-      ? personalGate(user.roleCode, rng)
-      : rng() < 0.5
-        ? null
-        : pick(rng, ['C1', 'C2', 'C3', 'C4', 'C5'] as const);
+    const gate = rng() < 0.5 ? null : pick(rng, ['C1', 'C2', 'C3', 'C4', 'C5'] as const);
     return {
       id: `TASK-${suffix}-${String(i + 1).padStart(2, '0')}`,
       title: src.title,
@@ -288,13 +289,24 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
       revision: src.isDocument ? `P0${1 + (i % 4)}` : null,
       gate,
       gateLabel: gate ? `${gate} · ${GATE_MAP[gate].name}` : '—',
-      holderRole: personal ? personalCode : pick(rng, HOLDER_POOL),
-      holderUnit: personal ? user.unit : pick(rng, UNIT_POOL),
-      discipline: personal && roleDiscipline ? roleDiscipline : src.discipline,
+      holderRole: pick(rng, HOLDER_POOL),
+      holderUnit: pick(rng, UNIT_POOL),
+      discipline: src.discipline,
       daysOverdue: int(rng, 1, 18),
       isDocument: src.isDocument,
     };
   });
+  const personalOverdue =
+    role?.scoping === 'org' ? 0 : Math.min(overdueCount, int(roleRng, 1, 5));
+  for (let i = 0; i < personalOverdue; i += 1) {
+    const task = overdueTasks[i];
+    const gate = personalGate(user.roleCode, roleRng);
+    task.gate = gate;
+    task.gateLabel = `${gate} · ${GATE_MAP[gate].name}`;
+    task.holderRole = personalCode;
+    task.holderUnit = user.unit;
+    if (roleDiscipline) task.discipline = roleDiscipline;
+  }
 
   /* Đặt tên, metadata */
   const namingCount = int(rng, 104, 146);
@@ -310,12 +322,23 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
       id: `SUB-${suffix}-${String(i + 1).padStart(3, '0')}`,
       docId: `TEDI-${suffix}-N-${String(i + 1).padStart(3, '0')}`,
       title: src.title,
-      discipline: roleDiscipline && i % 4 === 0 ? roleDiscipline : pick(rng, DISCIPLINES),
+      discipline: pick(rng, DISCIPLINES),
       firstAttemptPassed: !blocked,
       violation: blocked ? pick(rng, VIOLATIONS) : null,
       submittedAt: `2026-12-${day} ${hh}:${mm}`,
     };
   });
+  const roleNamingFloor = roleDiscipline ? Math.min(namingCount, int(roleRng, 12, 24)) : 0;
+  for (let i = 0; i < namingCount; i += 1) {
+    const item = naming[i];
+    const owned = personalOwner && (!item.firstAttemptPassed || i < 12);
+    if (owned) {
+      item.ownerRole = personalCode;
+      if (roleDiscipline) item.discipline = roleDiscipline;
+    } else if (roleDiscipline && i < roleNamingFloor) {
+      item.discipline = roleDiscipline;
+    }
+  }
 
   /* Kiểm tra IFC */
   const ifcCount = int(rng, 23, 38);
@@ -324,7 +347,7 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
   const ifcChecks: IfcCheckRecord[] = Array.from({ length: ifcCount }, (_, i) => {
     const src = base.ifcChecks[i % base.ifcChecks.length];
     const passed = !ifcFailIndexes.has(i);
-    const discipline = roleDiscipline && i % 4 === 0 ? roleDiscipline : pick(rng, DISCIPLINES);
+    const discipline = pick(rng, DISCIPLINES);
     return {
       id: `IFC-${suffix}-${String(i + 1).padStart(3, '0')}`,
       file: `TEDI-${codeForDiscipline(discipline)}-MH-${suffix}-${String(2000 + i)}.ifc`,
@@ -336,63 +359,93 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
       passed,
     };
   });
+  const roleIfcFloor = roleDiscipline ? Math.min(ifcCount, int(roleRng, 8, 16)) : 0;
+  for (let i = 0; i < ifcCount; i += 1) {
+    const item = ifcChecks[i];
+    const owned = personalOwner && (!item.passed || i < 8);
+    if (owned) {
+      item.ownerRole = personalCode;
+      if (roleDiscipline) {
+        item.discipline = roleDiscipline;
+        item.file = item.file.replace(/TEDI-[A-Z]{2}-MH-/, `TEDI-${codeForDiscipline(roleDiscipline)}-MH-`);
+      }
+    } else if (roleDiscipline && i < roleIfcFloor) {
+      item.discipline = roleDiscipline;
+    }
+  }
 
   /* Hàng đợi tại cổng */
   const queueCount = int(rng, 36, 86);
-  const personalQueue =
-    role?.scoping === 'org' ? 0 : Math.min(queueCount, int(rng, 3, 11));
   const gateQueue: GateQueueRecord[] = Array.from({ length: queueCount }, (_, i) => {
     const src = base.gateQueue[i % base.gateQueue.length];
-    const personal = i < personalQueue;
-    const gate = personal ? personalGate(user.roleCode, rng) : pick(rng, GATES);
     return {
       docId: `TEDI-${suffix}-Q-${String(i + 1).padStart(3, '0')}`,
       title: src.title,
-      discipline: personal && roleDiscipline ? roleDiscipline : pick(rng, DISCIPLINES),
-      gate,
+      discipline: pick(rng, DISCIPLINES),
+      gate: pick(rng, GATES),
       ageDays: round1(0.5 + rng() * 19),
-      holderRole: personal ? personalCode : pick(rng, HOLDER_POOL),
-      holderUnit: personal ? user.unit : pick(rng, UNIT_POOL),
+      holderRole: pick(rng, HOLDER_POOL),
+      holderUnit: pick(rng, UNIT_POOL),
     };
   });
+  const personalQueue =
+    role?.scoping === 'org' ? 0 : Math.min(queueCount, int(roleRng, 3, 11));
+  for (let i = 0; i < personalQueue; i += 1) {
+    const item = gateQueue[i];
+    item.gate = personalGate(user.roleCode, roleRng);
+    item.holderRole = personalCode;
+    item.holderUnit = user.unit;
+    if (roleDiscipline) item.discipline = roleDiscipline;
+  }
 
   /* Lượt trả lại */
   const returnsCount = int(rng, 18, 40);
-  const personalReturnCount = personalOwner ? Math.min(returnsCount, int(rng, 2, 6)) : 0;
-  const roleReturnFloor = roleDiscipline ? Math.min(returnsCount, int(rng, 3, 8)) : 0;
   const returns: ReturnEventRecord[] = Array.from({ length: returnsCount }, (_, i) => {
     const src = base.returns[i % base.returns.length];
-    const discipline =
-      roleDiscipline && i < roleReturnFloor ? roleDiscipline : pick(rng, DISCIPLINES);
     return {
       id: `RET-${suffix}-${String(i + 1).padStart(3, '0')}`,
       docId: `TEDI-${suffix}-R-${String(i + 1).padStart(3, '0')}`,
       title: src.title,
-      discipline,
+      discipline: pick(rng, DISCIPLINES),
       gate: pick(rng, RETURN_GATES),
       reasonCode: pick(rng, REASONS),
       weekLabel: pick(rng, RETURN_WEEKS),
       date: addDaysIso('2026-11-23', int(rng, 0, 27)),
-      ownerRole: personalReturnCount > 0 && i < personalReturnCount ? personalCode : undefined,
     };
   });
+  const personalReturnCount = personalOwner ? Math.min(returnsCount, int(roleRng, 2, 6)) : 0;
+  const roleReturnFloor = roleDiscipline ? Math.min(returnsCount, int(roleRng, 3, 8)) : 0;
+  for (let i = 0; i < returnsCount; i += 1) {
+    const item = returns[i];
+    if (personalReturnCount > 0 && i < personalReturnCount) {
+      item.ownerRole = personalCode;
+      if (roleDiscipline) item.discipline = roleDiscipline;
+    } else if (roleDiscipline && i < roleReturnFloor) {
+      item.discipline = roleDiscipline;
+    }
+  }
 
   /* Vấn đề mở */
   const issueCount = int(rng, 11, 28);
-  const personalIssues =
-    role?.scoping === 'org' ? 0 : Math.min(issueCount, int(rng, 1, 6));
   const issues: IssueRecord[] = Array.from({ length: issueCount }, (_, i) => {
     const src = base.issues[i % base.issues.length];
     const ageDays = int(rng, 1, 30);
     return {
       id: `ISS-${suffix}-${String(i + 1).padStart(3, '0')}`,
       title: src.title,
-      discipline: roleDiscipline && i % 4 === 0 ? roleDiscipline : pick(rng, DISCIPLINES),
-      assignee: i < personalIssues ? personalCode : pick(rng, HOLDER_POOL),
+      discipline: pick(rng, DISCIPLINES),
+      assignee: pick(rng, HOLDER_POOL),
       ageDays,
       openedDate: addDaysIso('2026-12-16', -ageDays),
     };
   });
+  const personalIssues =
+    role?.scoping === 'org' ? 0 : Math.min(issueCount, int(roleRng, 1, 6));
+  for (let i = 0; i < personalIssues; i += 1) {
+    const issue = issues[i];
+    issue.assignee = personalCode;
+    if (roleDiscipline) issue.discipline = roleDiscipline;
+  }
 
   /* Cổng quản trị + MIDP */
   const g4Missing = int(rng, 1, 4);

@@ -32,7 +32,6 @@ import type {
 } from './types.ts';
 
 const DISCIPLINES: readonly Discipline[] = ['CAU', 'DUONG', 'HAM'];
-const SURVEY_RE = /khảo sát|địa hình|địa chất|thủy văn/i;
 const CLASH_RE = /xung đột|va chạm|trùng lặp/i;
 
 function gateText(gate: GateId | null): string {
@@ -597,18 +596,7 @@ function buildScopedRoleWorkspace(
   const midpActual = midpPoint?.actual ?? 0;
   const midpPlan = midpPoint?.plan ?? 0;
 
-  const surveyQueue = queueSorted.filter((item) => SURVEY_RE.test(item.title));
-  const surveyReturns = ds.returns.filter((item) => SURVEY_RE.test(item.title));
-  const surveyOverdue = overdueSorted.filter((item) => SURVEY_RE.test(item.title));
-  const surveyKcs = ds.kcsVisits.filter((item) => SURVEY_RE.test(item.title));
-  const surveyKcsPassed = surveyKcs.filter((item) => item.firstPass).length;
-  const surveyQueueByGate = sortedBars(countBy(surveyQueue, (item) => item.gate), 4).map((item) => ({
-    ...item,
-    sub: `${fmtInt(item.value)} hồ sơ`,
-    drill: projectRef(`gate:${item.label}`),
-  }));
-  const designQueue = queueSorted.filter((item) => !SURVEY_RE.test(item.title));
-  const designKcs = ds.kcsVisits.filter((item) => !SURVEY_RE.test(item.title));
+  const designKcs = ds.kcsVisits;
   const designKcsFailed = designKcs.filter((item) => !item.firstPass);
 
   const kcsQueue = ds.gateQueue.filter((item) => item.gate === 'C3' || item.gate === 'C5');
@@ -1024,9 +1012,9 @@ function buildScopedRoleWorkspace(
             tone: 'danger',
             drill: topReason?.drill,
           }),
-          metric('assigned-returns', 'Hồ sơ từng bị trả lại', fmtInt(summary.returns), 'trong phạm vi được giao', {
-            tone: summary.returns > 0 ? 'warn' : 'ok',
-            drill: roleRef('returns'),
+          metric('naming', 'Hồ sơ đạt đặt tên', fmtPct(namingRate), `${fmtInt(namingBlocked.length)} hồ sơ bị chặn`, {
+            tone: namingRate !== null && namingRate >= 95 ? 'ok' : 'warn',
+            drill: qualityRef('naming'),
           }),
         ],
         functions: [
@@ -1278,7 +1266,6 @@ function buildScopedRoleWorkspace(
                 queueByGate.slice(0, 6),
                 'Tổng hồ sơ chờ',
                 `${fmtInt(ds.gateQueue.length)} hồ sơ`,
-                { label: 'Xem hồ sơ chờ cổng C1', drill: projectRef('gate:C1') },
               ),
               listPanel(
                 'cnda-oldest',
@@ -1286,7 +1273,6 @@ function buildScopedRoleWorkspace(
                 'half',
                 queueSorted.slice(0, 5).map((item) => ({ ...queueItem(item), drill: projectRef(`gate:${item.gate}`) })),
                 'Không có hồ sơ nào đang chờ tại cổng.',
-                { label: 'Xem hồ sơ chờ cổng C1', drill: projectRef('gate:C1') },
               ),
             ],
             { badge: `${fmtInt(queueByGateMap.get('C1') ?? 0)} chờ C1` },
@@ -1325,11 +1311,13 @@ function buildScopedRoleWorkspace(
             tone: summary.overdue > 0 ? 'danger' : 'ok',
             drill: roleRef('overdue'),
           }),
-          metric('returns', 'Hồ sơ khảo sát bị trả lại', fmtInt(surveyReturns.length), 'báo cáo thủy văn, địa chất, địa hình', {
-            tone: surveyReturns.length > 0 ? 'danger' : 'ok',
+          metric('returns', 'Hồ sơ bộ môn bị trả lại', fmtInt(summary.returns), '4 tuần gần nhất trong bộ môn', {
+            tone: summary.returns > 0 ? 'danger' : 'ok',
+            drill: roleRef('returns'),
           }),
-          metric('queue', 'Hồ sơ khảo sát chờ cổng', fmtInt(surveyQueue.length), 'đang dừng chờ xử lý', {
-            tone: surveyQueue.length > 0 ? 'warn' : 'neutral',
+          metric('queue', 'Hồ sơ chờ cổng', fmtInt(summary.pending), 'trong bộ môn khảo sát', {
+            tone: summary.pending > 0 ? 'warn' : 'neutral',
+            drill: roleRef('pending'),
           }),
         ],
         functions: [
@@ -1339,22 +1327,23 @@ function buildScopedRoleWorkspace(
             [
               barsPanel(
                 'cnks-gates',
-                'Hồ sơ khảo sát theo cổng',
+                'Hồ sơ trong bộ môn theo cổng',
                 'half',
-                surveyQueueByGate,
-                'Tổng hồ sơ khảo sát chờ',
-                `${fmtInt(surveyQueue.length)} hồ sơ`,
+                gateBarsFor(rolePendingRecords),
+                'Tổng hồ sơ đang chờ',
+                `${fmtInt(rolePendingRecords.length)} hồ sơ`,
+                { label: 'Xem hồ sơ chờ xử lý', drill: roleRef('pending') },
               ),
               listPanel(
                 'cnks-queue',
                 'Hồ sơ khảo sát chờ nộp',
                 'half',
-                surveyQueue.slice(0, 5).map(queueItem),
+                rolePendingRecords.slice(0, 5).map(queueItem),
                 'Không có hồ sơ khảo sát nào đang chờ.',
                 { label: 'Xem hồ sơ chờ xử lý', drill: roleRef('pending') },
               ),
             ],
-            { badge: `${fmtInt(surveyQueue.length)} hồ sơ` },
+            { badge: `${fmtInt(summary.pending)} hồ sơ` },
           ),
           makeTab(
             'survey-returns',
@@ -1362,22 +1351,23 @@ function buildScopedRoleWorkspace(
             [
               barsPanel(
                 'cnks-reasons',
-                'Lý do trả lại hồ sơ khảo sát',
+                'Lý do trả lại trong bộ môn',
                 'half',
-                reasonBars(surveyReturns),
-                'Tổng lượt trả lại khảo sát',
-                `${fmtInt(surveyReturns.length)} lượt`,
+                reasonBars(returnsSorted),
+                'Tổng lượt trả lại 4 tuần',
+                `${fmtInt(returnsSorted.length)} lượt`,
                 { label: 'Xem hồ sơ bị trả lại', drill: roleRef('returns') },
               ),
               listPanel(
                 'cnks-returns',
-                'Hồ sơ khảo sát bị trả lại',
+                'Hồ sơ bộ môn bị trả lại',
                 'half',
-                surveyReturns.slice(0, 5).map(returnItem),
-                'Không có hồ sơ khảo sát nào bị trả lại.',
+                returnsSorted.slice(0, 5).map(returnItem),
+                'Không có hồ sơ nào bị trả lại.',
+                { label: 'Xem hồ sơ bị trả lại', drill: roleRef('returns') },
               ),
             ],
-            { badge: `${fmtInt(surveyReturns.length)} trả lại` },
+            { badge: `${fmtInt(summary.returns)} trả lại` },
           ),
           makeTab(
             'survey-progress',
@@ -1385,10 +1375,10 @@ function buildScopedRoleWorkspace(
             [
               tablePanel(
                 'cnks-kcs',
-                'Lượt KCS hồ sơ khảo sát',
+                'Lượt KCS trong bộ môn',
                 'half',
                 ['Hồ sơ', 'Cổng', 'Kết quả', 'Ngày'],
-                surveyKcs.slice(0, 6).map((visit) => ({
+                ds.kcsVisits.slice(0, 6).map((visit) => ({
                   id: visit.id,
                   cells: [
                     visit.title,
@@ -1400,18 +1390,18 @@ function buildScopedRoleWorkspace(
                 })),
                 ['left', 'left', 'left', 'right'],
                 undefined,
-                { meta: `${fmtInt(surveyKcsPassed)}/${fmtInt(surveyKcs.length)} lượt đạt` },
+                { meta: `${fmtInt(kcsPassed)}/${fmtInt(ds.kcsVisits.length)} lượt đạt` },
               ),
               listPanel(
                 'cnks-overdue',
                 'Việc khảo sát quá hạn',
                 'half',
-                surveyOverdue.slice(0, 5).map(overdueItem),
+                roleOverdueRecords.slice(0, 5).map(overdueItem),
                 'Không có việc khảo sát quá hạn.',
                 { label: 'Xem việc quá hạn', drill: roleRef('overdue') },
               ),
             ],
-            { badge: `${fmtInt(surveyKcs.filter((item) => !item.firstPass).length)} lỗi KCS` },
+            { badge: `${fmtInt(kcsFailed.length)} lỗi KCS` },
           ),
         ],
       };
@@ -1441,21 +1431,21 @@ function buildScopedRoleWorkspace(
                 'cntk-queue-gates',
                 'Hồ sơ thiết kế theo cổng',
                 'half',
-                gateBarsFor(designQueue).slice(0, 5),
+                gateBarsFor(rolePendingRecords).slice(0, 5),
                 'Tổng hồ sơ thiết kế chờ',
-                `${fmtInt(designQueue.length)} hồ sơ`,
-                { label: 'Xem chỉ số đến hạn', drill: projectRef('on_time') },
+                `${fmtInt(rolePendingRecords.length)} hồ sơ`,
+                { label: 'Xem hồ sơ chờ duyệt', drill: roleRef('pending') },
               ),
               listPanel(
                 'cntk-design-queue',
                 'Hồ sơ thiết kế chờ cổng',
                 'half',
-                designQueue.slice(0, 5).map((item) => ({ ...queueItem(item), drill: projectRef(`gate:${item.gate}`) })),
+                rolePendingRecords.slice(0, 5).map(queueItem),
                 'Không có hồ sơ thiết kế nào đang chờ.',
-                { label: 'Xem chỉ số đến hạn', drill: projectRef('on_time') },
+                { label: 'Xem hồ sơ chờ duyệt', drill: roleRef('pending') },
               ),
             ],
-            { badge: `${fmtInt(designQueue.length)} chờ cổng` },
+            { badge: `${fmtInt(summary.pending)} chờ cổng` },
           ),
           makeTab(
             'design-quality',
@@ -1466,7 +1456,9 @@ function buildScopedRoleWorkspace(
                 'Đạt KCS lần đầu theo bộ môn',
                 'half',
                 ['Bộ môn', 'Lượt KCS', 'Đạt lần đầu', 'Tỷ lệ'],
-                DISCIPLINES.map((discipline) => {
+                DISCIPLINES.filter((discipline) =>
+                  ds.kcsVisits.some((item) => item.discipline === discipline),
+                ).map((discipline) => {
                   const visits = designKcs.filter((item) => item.discipline === discipline);
                   const passed = visits.filter((item) => item.firstPass).length;
                   return {
@@ -1501,9 +1493,12 @@ function buildScopedRoleWorkspace(
                 'cntk-overdue-disc',
                 'Việc quá hạn theo bộ môn',
                 'half',
-                overdueByDiscipline.map((item) => ({ ...item, sub: `${fmtInt(item.value)} việc` })),
+                sortedBars(
+                  countBy(roleOverdueRecords, (task) => DISCIPLINE_LABELS[task.discipline]),
+                  3,
+                ).map((item) => ({ ...item, sub: `${fmtInt(item.value)} việc` })),
                 'Tổng việc quá hạn',
-                `${fmtInt(overdueSorted.length)} việc`,
+                `${fmtInt(roleOverdueRecords.length)} việc`,
                 { label: 'Xem việc quá hạn', drill: roleRef('overdue') },
               ),
               listPanel(
@@ -2270,7 +2265,6 @@ function buildScopedRoleWorkspace(
           }),
           metric('clash', 'Vấn đề va chạm', fmtInt(clashRecords.length), 'xung đột, trùng lặp mô hình', {
             tone: clashRecords.length > 0 ? 'danger' : 'ok',
-            drill: roleRef('issues'),
           }),
           metric('age', 'Vấn đề tồn lâu nhất', `${fmtInt(maxAge)} ngày`, roleIssuesOver20 > 0 ? `${fmtInt(roleIssuesOver20)} vấn đề > 20 ngày` : 'tuổi vấn đề lâu nhất', {
             tone: maxAge > 20 ? 'danger' : 'warn',
@@ -2316,7 +2310,7 @@ function buildScopedRoleWorkspace(
                 { label: 'Xem vấn đề của tôi', drill: roleRef('issues') },
               ),
               checksPanel('bimcoord-scope', 'Phạm vi điều phối', 'half', [
-                { label: 'Bộ môn phụ trách', sub: 'Cầu, Đường, Hầm' },
+                { label: 'Bộ môn phụ trách', sub: 'Cầu (CAU)' },
                 { label: 'Vấn đề va chạm đang mở', sub: `${fmtInt(clashRecords.length)} vấn đề`, tone: clashRecords.length > 0 ? 'danger' : 'ok' },
                 { label: 'Vấn đề tồn quá 20 ngày', sub: `${fmtInt(roleIssuesOver20)} vấn đề`, tone: roleIssuesOver20 > 0 ? 'warn' : 'ok' },
               ]),
@@ -2844,9 +2838,9 @@ function buildScopedRoleWorkspace(
             tone: summary.overdue > 0 ? 'danger' : 'ok',
             drill: roleRef('overdue'),
           }),
-          metric('r05', 'Hồ sơ sai chuẩn thông tin TEDI', fmtInt(returnsByReason.find((item) => item.label.startsWith('R05'))?.value ?? 0), 'lý do R05 trong 4 tuần', {
-            tone: 'warn',
-            drill: projectRef('reason:R05'),
+          metric('issues', 'Vấn đề cần lưu ý', fmtInt(summary.issues), 'đang mở trong hồ sơ được giao', {
+            tone: summary.issues > 0 ? 'warn' : 'ok',
+            drill: roleRef('issues'),
           }),
           metric('returns', 'Hồ sơ bị trả lại được giao', fmtInt(summary.returns), 'cần đối chiếu khi thẩm định', {
             tone: summary.returns > 0 ? 'warn' : 'ok',
@@ -2888,15 +2882,15 @@ function buildScopedRoleWorkspace(
                 { label: 'Không chỉnh sửa hồ sơ gốc', sub: 'Chỉ tải và ghi nhận kết quả' },
               ]),
               listPanel(
-                'thamdinh-r05',
-                'Hồ sơ sai chuẩn thông tin TEDI',
+                'thamdinh-returns',
+                'Hồ sơ bị trả lại cần đối chiếu',
                 'half',
-                returnsSorted.filter((item) => item.reasonCode === 'R05').slice(0, 5).map(returnItem),
-                'Không có hồ sơ nào sai chuẩn R05.',
-                { label: 'Xem hồ sơ R05', drill: projectRef('reason:R05') },
+                returnsSorted.slice(0, 5).map(returnItem),
+                'Không có hồ sơ nào bị trả lại.',
+                { label: 'Xem hồ sơ bị trả lại', drill: roleRef('returns') },
               ),
             ],
-            { badge: `${fmtInt(returnsSorted.filter((item) => item.reasonCode === 'R05').length)} hồ sơ R05` },
+            { badge: `${fmtInt(returnsSorted.length)} hồ sơ trả lại` },
           ),
           makeTab(
             'appraisal-conclusion',

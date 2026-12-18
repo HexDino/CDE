@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../Icons';
-import { normalizeFullName } from '../../domain/demoUsers';
+import { demoUsersFor, normalizeFullName } from '../../domain/demoUsers';
 
 interface NamePromptProps {
   roleCode: string;
@@ -27,6 +27,7 @@ export function NamePrompt({
 }: NamePromptProps) {
   const [value, setValue] = useState(initialName);
   const [error, setError] = useState('');
+  const demoUsers = demoUsersFor(roleCode);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const closeRef = useRef(onClose);
@@ -135,7 +136,7 @@ export function NamePrompt({
 
         <form className="name-prompt__form" onSubmit={handleSubmit} noValidate>
           <p className="name-prompt__lead">
-            Nhập họ và tên của bạn để mở dashboard vai trò {roleName}.
+            Nhập họ và tên của bạn để mở dashboard vai trò {roleName}. Hoặc chọn nhanh hồ sơ mẫu bên dưới khi demo.
           </p>
           <label className="field name-prompt__field" htmlFor="name-prompt-input">
             <span className="field__label">Họ và tên</span>
@@ -163,6 +164,31 @@ export function NamePrompt({
             <p id="name-prompt-error" className="name-prompt__error" role="alert">
               {error}
             </p>
+          ) : null}
+          {demoUsers.length > 0 ? (
+            <div className="name-prompt__samples" role="group" aria-label="Chọn nhanh hồ sơ mẫu">
+              <span className="name-prompt__samples-label">Hồ sơ mẫu</span>
+              {demoUsers.map((user) => {
+                const active =
+                  normalizeFullName(value).toLocaleLowerCase('vi') === user.name.toLocaleLowerCase('vi');
+                return (
+                  <button
+                    key={user.id}
+                    type="button"
+                    className={`filter-chip name-prompt__sample${active ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setValue(user.name);
+                      setError('');
+                      inputRef.current?.focus();
+                    }}
+                    title={`${user.name} · ${user.unit}`}
+                  >
+                    {user.name}
+                    <span className="name-prompt__sample-unit">{user.unit}</span>
+                  </button>
+                );
+              })}
+            </div>
           ) : null}
           <div className="name-prompt__actions">
             {onBack ? (

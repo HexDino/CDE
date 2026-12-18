@@ -135,6 +135,7 @@ export interface NamingSubmissionRecord {
   firstAttemptPassed: boolean;
   violation: string | null;
   submittedAt: string;
+  ownerRole?: string;
 }
 
 export interface IfcCheckRecord {
@@ -146,6 +147,7 @@ export interface IfcCheckRecord {
   objects: number;
   blockingErrors: number;
   passed: boolean;
+  ownerRole?: string;
 }
 
 export interface GateQueueRecord {
