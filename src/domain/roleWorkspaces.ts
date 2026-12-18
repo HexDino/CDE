@@ -427,7 +427,7 @@ function publishTimeline(records: readonly PublishedRoundRecord[], limit = 6): R
     }));
 }
 
-function clashMatrixRows(records: readonly IssueRecord[], drill: RoleDrillRef): RoleMatrixRow[] {
+function clashMatrixRows(records: readonly IssueRecord[]): RoleMatrixRow[] {
   const order: readonly Discipline[] = ['CAU', 'DUONG', 'HAM'];
   const pairs: readonly [number, number][] = [
     [0, 0],
@@ -454,7 +454,6 @@ function clashMatrixRows(records: readonly IssueRecord[], drill: RoleDrillRef): 
       return {
         value: fmtInt(value),
         tone: value === 0 ? ('neutral' as const) : value >= max * 0.6 ? ('danger' as const) : ('warn' as const),
-        drill,
       };
     }),
   }));
@@ -1609,9 +1608,10 @@ export function buildRoleWorkspace(
                 'Ma trận va chạm theo bộ môn',
                 'half',
                 DISCIPLINES.map((discipline) => DISCIPLINE_LABELS[discipline]),
-                clashMatrixRows(issuesSorted, qualityRef('issues')),
+                clashMatrixRows(issuesSorted),
                 'Tổng vấn đề đang mở',
                 `${fmtInt(ds.issues.length)} vấn đề`,
+                { action: { label: 'Xem vấn đề BIM', drill: qualityRef('issues') } },
               ),
               listPanel(
                 'bimmgr-issues',
@@ -2270,9 +2270,10 @@ export function buildRoleWorkspace(
                 'Ma trận va chạm theo bộ môn',
                 'half',
                 DISCIPLINES.map((discipline) => DISCIPLINE_LABELS[discipline]),
-                clashMatrixRows(roleIssueRecords, roleRef('issues')),
+                clashMatrixRows(roleIssueRecords),
                 'Tổng vấn đề của tôi',
                 `${fmtInt(roleIssueRecords.length)} vấn đề`,
+                { action: { label: 'Xem toàn bộ vấn đề', drill: roleRef('issues') } },
               ),
               listPanel(
                 'bimcoord-clash-list',
