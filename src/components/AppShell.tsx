@@ -1,10 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ThemeProvider, useTheme } from '../theme/ThemeContext';
 import { NAV_ITEMS, navHref, type RouteId } from '../app/router';
+import { canAccessRoute } from '../domain/roleAccess';
 import { BrandMark, Icon } from './Icons';
 
 interface AppShellProps {
   active: RouteId;
+  roleCode: string | null;
   children: ReactNode;
 }
 
@@ -20,16 +22,19 @@ function readCollapsed(): boolean {
 
 function Sidebar({
   active,
+  roleCode,
   collapsed,
   onToggleCollapsed,
 }: {
   active: RouteId;
+  roleCode: string | null;
   collapsed: boolean;
   onToggleCollapsed: () => void;
 }) {
   const { theme, toggleTheme } = useTheme();
   const themeLabel = theme === 'light' ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng';
   const collapseLabel = collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng';
+  const visibleItems = NAV_ITEMS.filter((item) => canAccessRoute(roleCode, item.id));
   return (
     <aside id="app-sidebar" className="sidebar" aria-label="Điều hướng chính">
       <div className="sidebar__top">
@@ -40,7 +45,7 @@ function Sidebar({
       </div>
       <nav className="sidebar__nav" aria-label="Mục chính">
         <ul className="sidebar__list">
-          {NAV_ITEMS.map((item) => {
+          {visibleItems.map((item) => {
             const isActive = active === item.id;
             return (
               <li key={item.id}>
@@ -84,7 +89,7 @@ function Sidebar({
   );
 }
 
-export function AppShell({ active, children }: AppShellProps) {
+export function AppShell({ active, roleCode, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
 
   useEffect(() => {
@@ -101,7 +106,12 @@ export function AppShell({ active, children }: AppShellProps) {
         <a className="skip-link" href="#main-content">
           Bỏ qua điều hướng
         </a>
-        <Sidebar active={active} collapsed={collapsed} onToggleCollapsed={() => setCollapsed((value) => !value)} />
+        <Sidebar
+          active={active}
+          roleCode={roleCode}
+          collapsed={collapsed}
+          onToggleCollapsed={() => setCollapsed((value) => !value)}
+        />
         <div className="app-frame">
           <main className="app-main" id="main-content">
             {children}

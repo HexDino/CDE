@@ -11,7 +11,9 @@ import { SelectField } from '../ui/SelectField';
 import { StatusBadge } from '../ui/StatusBadge';
 import { fmtDate, fmtInt, fmtNum, fmtPct } from '../../domain/evaluate';
 import { buildRoleTrends } from '../../domain/trends';
-import { roleScopeLevel, type RoleScopeLevel } from '../../domain/roleScope';
+import { roleScopeLevel } from '../../domain/roleScope';
+import { canAccessRoute } from '../../domain/roleAccess';
+import type { RouteId } from '../../app/router';
 import { KPI_DEFINITIONS } from '../../domain/kpiDefinitions';
 import { POSITION_GROUP_BY_ID, ROLE_DASHBOARD_BY_ID, positionLabel } from '../../domain/roles';
 import type {
@@ -44,24 +46,6 @@ interface RoleDashboardProps {
   onPeriodChange: (periodId: string) => void;
   onChangeRole: () => void;
 }
-
-const SCOPE_LEVEL_LABEL: Record<RoleScopeLevel, string> = {
-  'toan-tct': 'Phạm vi: Toàn Tổng công ty',
-  'du-an': 'Phạm vi: Dự án',
-  'bo-mon': 'Phạm vi: Bộ môn',
-  'don-vi': 'Phạm vi: Đơn vị',
-  'ca-nhan': 'Phạm vi: Cá nhân',
-  'goi-ngoai': 'Phạm vi: Gói ngoài',
-};
-
-const SCOPE_LEVEL_GUIDE: Record<RoleScopeLevel, string> = {
-  'toan-tct': 'Nhìn toàn bộ hồ sơ, dự án và chỉ số của Tổng công ty.',
-  'du-an': 'Chỉ xem dữ liệu thuộc dự án được phân công.',
-  'bo-mon': 'Chỉ xem bản ghi thuộc bộ môn được phân công.',
-  'don-vi': 'Chỉ xem hồ sơ và phần việc của đơn vị sản xuất.',
-  'ca-nhan': 'Chỉ xem việc, hồ sơ bị trả lại, vấn đề và mô hình được giao.',
-  'goi-ngoai': 'Chỉ xem hồ sơ trong gói hoặc tài khoản ngoài được chỉ định.',
-};
 
 function dashboardHref(
   dashboard: { route?: string; routeParams?: Record<string, string> },
@@ -106,12 +90,7 @@ export function RoleDashboard({
   const dashboards = role.dashboards
     .map((id) => ROLE_DASHBOARD_BY_ID[id])
     .filter((item): item is (typeof ROLE_DASHBOARD_BY_ID)[keyof typeof ROLE_DASHBOARD_BY_ID] => Boolean(item))
-    .filter((item) => {
-      if (scopeLevel === 'toan-tct') return true;
-      if (scopeLevel === 'du-an') return item.route !== 'tong-cong-ty';
-      if (scopeLevel === 'ca-nhan') return item.id === 'ca-nhan';
-      return false;
-    });
+    .filter((item) => Boolean(item.route && canAccessRoute(role.code, item.route as RouteId)));
   const trends = useMemo(() => buildRoleTrends(project, quality), [project, quality]);
   const [functionId, setFunctionId] = useState(workspace.functions[0]?.id ?? '');
   const activeFunction = workspace.functions.find((item) => item.id === functionId) ?? workspace.functions[0];
@@ -640,9 +619,6 @@ export function RoleDashboard({
             <h1 className="page-title">{role.name}</h1>
             <span className="chip chip--scope">{role.code}</span>
             <span className="chip">{group?.label ?? role.group}</span>
-            <span className="chip chip--scope-level" title={`Phạm vi dữ liệu: ${role.scope}`}>
-              {SCOPE_LEVEL_LABEL[scopeLevel]}
-            </span>
           </div>
         </div>
         <div className="masthead__controls">
@@ -682,16 +658,6 @@ export function RoleDashboard({
           </div>
         </section>
       ) : null}
-
-      <section className="role-scope-bar" aria-label="Phạm vi dữ liệu được xem">
-        <span className="role-scope-bar__icon" aria-hidden="true">
-          <Icon name="info" size={15} />
-        </span>
-        <span className="role-scope-bar__text">
-          <span className="role-scope-bar__title">Phạm vi dữ liệu: {role.scope}</span>
-          <span className="role-scope-bar__hint">{SCOPE_LEVEL_GUIDE[scopeLevel]}</span>
-        </span>
-      </section>
 
       <section className="role-metrics" aria-label="Chỉ số trọng tâm của vai trò">
         {workspace.metrics.map((item) => {

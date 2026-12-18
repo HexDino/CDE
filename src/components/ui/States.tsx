@@ -1,4 +1,43 @@
 import { Icon } from '../Icons';
+import { NAV_ITEMS, type RouteId } from '../../app/router';
+import { canAccessRoute } from '../../domain/roleAccess';
+import { POSITION_BY_CODE } from '../../domain/roles';
+
+export function AccessDenied({ route, roleCode }: { route: RouteId; roleCode: string | null }) {
+  const role = roleCode ? POSITION_BY_CODE[roleCode] : undefined;
+  const routeItem = NAV_ITEMS.find((item) => item.id === route);
+  const allowed = NAV_ITEMS.filter(
+    (item) =>
+      item.id !== 'vi-tri' &&
+      item.id !== 'dinh-nghia-chi-so' &&
+      canAccessRoute(roleCode, item.id),
+  );
+  return (
+    <div className="page">
+      <section className="state-card" role="alert">
+        <div className="state-card__icon state-card__icon--danger">
+          <Icon name="alert" size={26} />
+        </div>
+        <h1 className="state-card__title">Không có quyền truy cập</h1>
+        <p className="state-card__desc">
+          {role
+            ? `Vai trò ${role.name} (${role.code}) không được xem mục “${routeItem?.label ?? route}”. Mỗi vai trò chỉ mở các chức năng thuộc phạm vi của mình.`
+            : `Vui lòng chọn vai trò trước khi xem mục “${routeItem?.label ?? route}”.`}
+        </p>
+        <div className="access-denied__actions">
+          <a className="btn btn--primary" href="#/vi-tri">
+            Chọn vai trò
+          </a>
+          {allowed.map((item) => (
+            <a key={item.id} className="btn" href={`#/${item.id}`}>
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export function ErrorState({ message }: { message: string }) {
   return (
