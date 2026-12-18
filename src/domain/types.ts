@@ -167,6 +167,7 @@ export interface ReturnEventRecord {
   reasonCode: string;
   weekLabel: string;
   date: string;
+  ownerRole?: string;
 }
 
 export interface IssueRecord {
@@ -563,6 +564,13 @@ export interface PositionRoleView {
   workspace: RoleWorkspace;
 }
 
+export interface DemoUser {
+  id: string;
+  roleCode: string;
+  name: string;
+  unit: string;
+}
+
 export interface RoleTrendPoint {
   week: string;
   onTime: number;
@@ -658,10 +666,14 @@ export interface RoleWorkspace {
 export interface KpiRepository {
   listPeriods(): Promise<PeriodOption[]>;
   listDisciplines(): Promise<DisciplineOption[]>;
-  getProjectDashboard(params: { periodId: string; discipline: Discipline | 'ALL' }): Promise<ProjectDashboardView>;
-  getExecutiveDashboard(params: { periodId: string }): Promise<ExecutiveDashboardView>;
+  getProjectDashboard(params: {
+    periodId: string;
+    discipline: Discipline | 'ALL';
+    userId?: string;
+  }): Promise<ProjectDashboardView>;
+  getExecutiveDashboard(params: { periodId: string; userId?: string }): Promise<ExecutiveDashboardView>;
   getMyTasks(params: { periodId: string }): Promise<MyTasksView>;
-  getModelQuality(params: { periodId: string }): Promise<ModelQualityView>;
+  getModelQuality(params: { periodId: string; userId?: string }): Promise<ModelQualityView>;
   getSearchIndex(params: { periodId: string }): Promise<SearchView>;
-  getPositions(params: { periodId: string }): Promise<PositionsView>;
+  getPositions(params: { periodId: string; userId?: string }): Promise<PositionsView>;
 }

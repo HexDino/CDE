@@ -18,6 +18,7 @@ import type {
   ExecutiveDashboardView,
   KpiId,
   ModelQualityView,
+  DemoUser,
   PeriodOption,
   PositionRoleView,
   ProjectDashboardView,
@@ -32,6 +33,9 @@ interface RoleDashboardProps {
   project: ProjectDashboardView;
   exec: ExecutiveDashboardView;
   quality: ModelQualityView;
+  users: DemoUser[];
+  activeUserId: string | null;
+  onUserChange: (userId: string) => void;
   periodId: string;
   periods: PeriodOption[];
   updatedAt: string;
@@ -68,6 +72,9 @@ export function RoleDashboard({
   project,
   exec,
   quality,
+  users,
+  activeUserId,
+  onUserChange,
   periodId,
   periods,
   updatedAt,
@@ -77,6 +84,7 @@ export function RoleDashboard({
   onChangeRole,
 }: RoleDashboardProps) {
   const { role, workspace } = roleView;
+  const activeUser = users.find((user) => user.id === activeUserId);
   const group = POSITION_GROUP_BY_ID[role.group];
   const dashboards = role.dashboards
     .map((id) => ROLE_DASHBOARD_BY_ID[id])
@@ -506,6 +514,30 @@ export function RoleDashboard({
         </div>
       </header>
 
+      {users.length > 0 ? (
+        <section className="role-users" aria-label="Hồ sơ người dùng demo">
+          <span className="role-users__label">Hồ sơ demo</span>
+          <div className="role-users__list" role="group" aria-label="Chọn người dùng demo">
+            {users.map((user) => {
+              const active = user.id === activeUserId;
+              return (
+                <button
+                  key={user.id}
+                  type="button"
+                  className={`role-user${active ? ' is-active' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => onUserChange(user.id)}
+                  title={`${user.name} · ${user.unit}`}
+                >
+                  <span className="role-user__name">{user.name}</span>
+                  <span className="role-user__unit">{user.unit}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       <section className="role-metrics" aria-label="Chỉ số trọng tâm của vai trò">
         {workspace.metrics.map((item) => {
           const drill = item.drill ? resolveDrill(item.drill, roleView, project, quality, exec) : undefined;
@@ -588,7 +620,8 @@ export function RoleDashboard({
       ) : null}
 
       <p className="page-note">
-        Vai trò {positionLabel(role.code)} · phạm vi {role.scope.toLowerCase()}. Mọi con số trên dashboard lấy từ bản
+        Vai trò {positionLabel(role.code)} · phạm vi {role.scope.toLowerCase()}
+        {activeUser ? ` · hồ sơ ${activeUser.name} (${activeUser.unit})` : ''}. Mọi con số trên dashboard lấy từ bản
         ghi gốc kỳ {project.periodLabel}; bấm thẻ hoặc dòng để mở danh sách chi tiết khớp 100% (UAT-12).
       </p>
 

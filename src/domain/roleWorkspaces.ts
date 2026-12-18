@@ -310,6 +310,15 @@ export function buildRoleWorkspace(
   const outsideErpRoles = POSITION_ROLES.filter(
     (item) => item.erpRef.includes('Không dùng ERP') || item.erpRef.includes('Bên ngoài hệ thống'),
   ).length;
+  const g4 = ds.gateCompliance.find((item) => item.code === 'G4');
+  const g4Label = g4?.valueLabel ?? '—';
+  const searchIndexTotal =
+    ds.naming.length +
+    ds.returns.length +
+    ds.overdueTasks.filter((task) => task.isDocument).length +
+    ds.ifcChecks.length +
+    ds.issues.length;
+
   const roleGroupBars: RoleBarItem[] = POSITION_GROUPS.map((group) => ({
     label: group.shortLabel,
     value: POSITION_ROLES.filter((item) => item.group === group.id).length,
@@ -478,8 +487,8 @@ export function buildRoleWorkspace(
             tone: lateDocs.length > 0 ? 'danger' : 'ok',
             drill: projectRef('on_time'),
           }),
-          metric('g4', 'Mốc G4 còn thiếu POI', '2 gói', 'hồ sơ phát hành thiếu mã mục đích', {
-            tone: 'warn',
+          metric('g4', 'Mốc G4 còn thiếu POI', g4Label, 'hồ sơ phát hành thiếu mã mục đích', {
+            tone: g4?.status ?? 'warn',
           }),
         ],
         panels: [
@@ -610,8 +619,8 @@ export function buildRoleWorkspace(
             tone: 'danger',
             drill: roleRef('returns'),
           }),
-          metric('g4', 'Cổng G4 còn thiếu POI', '2 gói', 'chưa đạt điều kiện cổng quản trị', {
-            tone: 'warn',
+          metric('g4', 'Cổng G4 còn thiếu POI', g4Label, 'chưa đạt điều kiện cổng quản trị', {
+            tone: g4?.status ?? 'warn',
           }),
         ],
         panels: [
@@ -1379,7 +1388,7 @@ export function buildRoleWorkspace(
             tone: 'neutral',
             drill: roleRef('pending'),
           }),
-          metric('overdue', 'Việc cần xử lý', fmtInt(summary.overdue), 'không có việc quá hạn', {
+          metric('overdue', 'Việc cần xử lý', fmtInt(summary.overdue), summary.overdue === 0 ? 'không có việc quá hạn' : 'trong gói khảo sát được cấp', {
             tone: summary.overdue > 0 ? 'danger' : 'ok',
             drill: roleRef('overdue'),
           }),
@@ -1634,7 +1643,7 @@ export function buildRoleWorkspace(
           metric('roles', 'Vai trò đang quản trị', fmtInt(POSITION_ROLES.length), `${POSITION_GROUPS.length} nhóm vị trí`, {
             tone: 'neutral',
           }),
-          metric('records', 'Bản ghi chỉ mục tìm kiếm', fmtInt(217), 'hồ sơ, mô hình, vấn đề', {
+          metric('records', 'Bản ghi chỉ mục tìm kiếm', fmtInt(searchIndexTotal), 'hồ sơ, mô hình, vấn đề', {
             tone: 'ok',
           }),
           metric('queue', 'Hàng đợi workflow', fmtInt(summary.pending), 'trên 9 cổng kiểm soát', {

@@ -1,11 +1,13 @@
 import type {
   DisciplineOption,
   ExecutiveDashboardView,
+  ExecutiveDataset,
   KpiRepository,
   PeriodOption,
   ProjectDashboardView,
   ProjectDataset,
 } from '../../domain/types.ts';
+import { findDemoUser } from '../../domain/demoUsers.ts';
 import { buildExecutiveView, buildProjectView } from '../../domain/evaluate.ts';
 import { buildModelQualityView, buildMyTasksView, buildSearchView } from '../../domain/pages.ts';
 import { buildPositionsView } from '../../domain/positions.ts';
@@ -15,6 +17,7 @@ import {
   buildExecutiveDataset,
   buildProjectDataset,
 } from './fixtures.ts';
+import { buildUserExecutiveDataset, buildUserProjectDataset } from './userVariants.ts';
 
 const PERIODS: PeriodOption[] = PERIOD_IDS.map((id) => ({ id, label: PERIOD_META[id].label }));
 
@@ -26,17 +29,36 @@ const DISCIPLINES: DisciplineOption[] = [
 ];
 
 const datasetCache = new Map<string, ProjectDataset>();
+const execCache = new Map<string, ExecutiveDataset>();
 
 function normalizePeriod(periodId: string): string {
   return PERIOD_IDS.includes(periodId as (typeof PERIOD_IDS)[number]) ? periodId : PERIOD_IDS[0];
 }
 
-function datasetFor(periodId: string): ProjectDataset {
+function cacheKey(periodId: string, userId: string | undefined): string {
+  return `${periodId}|${userId ?? 'base'}`;
+}
+
+function datasetFor(periodId: string, userId?: string): ProjectDataset {
   const id = normalizePeriod(periodId);
-  let ds = datasetCache.get(id);
+  const user = findDemoUser(userId);
+  const key = cacheKey(id, user?.id);
+  let ds = datasetCache.get(key);
   if (!ds) {
-    ds = buildProjectDataset(id);
-    datasetCache.set(id, ds);
+    ds = user ? buildUserProjectDataset(id, user) : buildProjectDataset(id);
+    datasetCache.set(key, ds);
+  }
+  return ds;
+}
+
+function execDatasetFor(periodId: string, userId?: string): ExecutiveDataset {
+  const id = normalizePeriod(periodId);
+  const user = findDemoUser(userId);
+  const key = cacheKey(id, user?.id);
+  let ds = execCache.get(key);
+  if (!ds) {
+    ds = user ? buildUserExecutiveDataset(id, user) : buildExecutiveDataset(id);
+    execCache.set(key, ds);
   }
   return ds;
 }
@@ -48,9 +70,9 @@ function prevPeriodId(periodId: string): string | null {
 }
 
 /**
- * Adapter dữ liệu minh họa. Số liệu trên mọi thẻ, cổng, biểu đồ được tính từ chính
- * các bản ghi gốc bên dưới bằng `buildProjectView` / `buildExecutiveView`, nên danh sách
- * khoan sâu luôn khớp 100% với con số hiển thị.
+ * Adapter dữ liệu minh họa. Mỗi vai trò có 3 hồ sơ người dùng demo; khi có `userId`
+ * bộ bản ghi gốc được sinh khác nhau theo người dùng và kỳ, nhưng vẫn tuân thủ
+ * nguyên tắc số liệu trên mọi thẻ, cổng, biểu đồ được tính từ chính bản ghi gốc.
  */
 export const mockKpiRepository: KpiRepository = {
   async listPeriods() {
@@ -61,16 +83,15 @@ export const mockKpiRepository: KpiRepository = {
     return [...DISCIPLINES];
   },
 
-  async getProjectDashboard({ periodId, discipline }): Promise<ProjectDashboardView> {
-    const ds = datasetFor(periodId);
+  async getProjectDashboard({ periodId, discipline, userId }): Promise<ProjectDashboardView> {
+    const ds = datasetFor(periodId, userId);
     const prevId = prevPeriodId(ds.meta.periodId);
-    const prev = prevId ? datasetFor(prevId) : null;
+    const prev = prevId ? datasetFor(prevId, userId) : null;
     return buildProjectView(ds, prev, discipline);
   },
 
-  async getExecutiveDashboard({ periodId }): Promise<ExecutiveDashboardView> {
-    const id = normalizePeriod(periodId);
-    return buildExecutiveView(buildExecutiveDataset(id));
+  async getExecutiveDashboard({ periodId, userId }): Promise<ExecutiveDashboardView> {
+    return buildExecutiveView(execDatasetFor(periodId, userId));
   },
 
   async getMyTasks({ periodId }) {
@@ -78,8 +99,8 @@ export const mockKpiRepository: KpiRepository = {
     return buildMyTasksView(ds, ds.meta.periodLabel);
   },
 
-  async getModelQuality({ periodId }) {
-    const ds = datasetFor(periodId);
+  async getModelQuality({ periodId, userId }) {
+    const ds = datasetFor(periodId, userId);
     return buildModelQualityView(ds, ds.meta.periodLabel);
   },
 
@@ -88,8 +109,8 @@ export const mockKpiRepository: KpiRepository = {
     return buildSearchView(ds, ds.meta.periodLabel);
   },
 
-  async getPositions({ periodId }) {
-    const ds = datasetFor(periodId);
+  async getPositions({ periodId, userId }) {
+    const ds = datasetFor(periodId, userId);
     return buildPositionsView(ds, ds.meta.periodLabel);
   },
 };

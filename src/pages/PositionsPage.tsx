@@ -3,6 +3,7 @@ import { useHashRoute } from '../app/useHashRoute';
 import { RoleChooser } from '../components/role/RoleChooser';
 import { RoleDashboard } from '../components/role/RoleDashboard';
 import { DashboardSkeleton, ErrorState } from '../components/ui/States';
+import { demoUsersFor } from '../domain/demoUsers';
 import { kpiRepository } from '../data/repository';
 import { POSITION_BY_CODE } from '../domain/roles';
 import type { PeriodOption } from '../domain/types';
@@ -30,17 +31,29 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
   const periods = periodOptions.length > 0 ? periodOptions : FALLBACK_PERIODS;
   const periodId = params.ky && periods.some((p) => p.id === params.ky) ? params.ky : periods[0].id;
   const activeRoleCode = params.vt && POSITION_BY_CODE[params.vt] ? params.vt : null;
+  const roleUsers = activeRoleCode ? demoUsersFor(activeRoleCode) : [];
+  const activeUser = roleUsers.find((user) => user.id === params.ng) ?? roleUsers[0] ?? null;
+  const activeUserId = activeUser?.id;
   const [lastRoleCode, setLastRoleCode] = useState<string>(readLastRole);
   /* Mở web là hiện popup chọn vai trò; chọn xong mới đóng popup và mở dashboard. */
   const [pickerOpen, setPickerOpen] = useState(true);
 
-  const positionsState = useAsyncData(() => kpiRepository.getPositions({ periodId }), [periodId]);
-  const projectState = useAsyncData(
-    () => kpiRepository.getProjectDashboard({ periodId, discipline: 'ALL' }),
-    [periodId],
+  const positionsState = useAsyncData(
+    () => kpiRepository.getPositions({ periodId, userId: activeUserId }),
+    [periodId, activeUserId],
   );
-  const execState = useAsyncData(() => kpiRepository.getExecutiveDashboard({ periodId }), [periodId]);
-  const qualityState = useAsyncData(() => kpiRepository.getModelQuality({ periodId }), [periodId]);
+  const projectState = useAsyncData(
+    () => kpiRepository.getProjectDashboard({ periodId, discipline: 'ALL', userId: activeUserId }),
+    [periodId, activeUserId],
+  );
+  const execState = useAsyncData(
+    () => kpiRepository.getExecutiveDashboard({ periodId, userId: activeUserId }),
+    [periodId, activeUserId],
+  );
+  const qualityState = useAsyncData(
+    () => kpiRepository.getModelQuality({ periodId, userId: activeUserId }),
+    [periodId, activeUserId],
+  );
 
   const chooseRole = (code: string) => {
     setLastRoleCode(code);
@@ -50,7 +63,7 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
       /* bộ nhớ cục bộ không khả dụng: chỉ nhớ trong phiên */
     }
     setPickerOpen(false);
-    navigate('vi-tri', { ky: periodId, vt: code });
+    navigate('vi-tri', { ky: periodId, vt: code, ng: demoUsersFor(code)[0]?.id });
   };
 
   const openRolePicker = () => setPickerOpen(true);
@@ -58,8 +71,13 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
     if (activeRoleCode) setPickerOpen(false);
   };
 
+  const setUser = (userId: string) => {
+    if (!activeRoleCode) return;
+    navigate('vi-tri', { ky: periodId, vt: activeRoleCode, ng: userId });
+  };
+
   const setPeriod = (value: string) => {
-    navigate('vi-tri', { ky: value, vt: activeRoleCode ?? undefined });
+    navigate('vi-tri', { ky: value, vt: activeRoleCode ?? undefined, ng: activeUser?.id });
   };
 
   const refreshAll = () => {
@@ -77,7 +95,7 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
     );
   }
 
-  if (!positionsState.data) {
+  if (positionsState.loading || !positionsState.data) {
     return (
       <div className="page">
         <DashboardSkeleton />
@@ -103,7 +121,14 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
     );
   }
 
-  if (!projectState.data || !execState.data || !qualityState.data) {
+  if (
+    projectState.loading ||
+    execState.loading ||
+    qualityState.loading ||
+    !projectState.data ||
+    !execState.data ||
+    !qualityState.data
+  ) {
     return (
       <div className="page">
         <DashboardSkeleton />
@@ -118,6 +143,9 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
         project={projectState.data}
         exec={execState.data}
         quality={qualityState.data}
+        users={roleUsers}
+        activeUserId={activeUserId ?? null}
+        onUserChange={setUser}
         periodId={periodId}
         periods={periods}
         updatedAt={positions.meta.updatedAt}

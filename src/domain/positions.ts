@@ -70,7 +70,8 @@ function scopedReturns(role: PositionRole, ds: ProjectDataset): ReturnEventRecor
   const all = ds.returns.slice().sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
   if (role.scoping === 'org' || role.scoping === 'quality') return all;
   if (role.discipline) return all.filter((item) => item.discipline === role.discipline);
-  return [];
+  const codes = new Set(role.scopeCodes ?? []);
+  return all.filter((item) => Boolean(item.ownerRole && codes.has(item.ownerRole)));
 }
 
 function buildDrills(role: PositionRole, ds: ProjectDataset, periodLabel: string) {
