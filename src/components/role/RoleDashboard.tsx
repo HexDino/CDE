@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ScurveChart } from '../charts/ScurveChart';
-import { TrendChart } from '../charts/TrendChart';
+import { TrendsPanel } from '../charts/TrendsPanel';
 import { AttentionBand } from '../dashboard/AttentionBand';
 import { GateFlowPanel } from '../dashboard/GateFlowPanel';
 import { KpiCard } from '../dashboard/KpiCard';
@@ -12,6 +12,7 @@ import { RefreshStamp } from '../ui/RefreshStamp';
 import { SelectField } from '../ui/SelectField';
 import { StatusBadge } from '../ui/StatusBadge';
 import { fmtDelta, fmtInt, fmtNum, fmtPct } from '../../domain/evaluate';
+import { buildRoleTrends } from '../../domain/trends';
 import { KPI_DEFINITIONS } from '../../domain/kpiDefinitions';
 import {
   POSITION_GROUP_BY_ID,
@@ -53,6 +54,7 @@ const FULL_BLOCKS: ReadonlySet<RoleBlockId> = new Set<RoleBlockId>([
   'scurve',
   'gates',
   'matrix',
+  'trend',
 ]);
 
 const CATEGORY_META: { key: PositionCategory; label: string; sub: string }[] = [
@@ -160,6 +162,7 @@ export function RoleDashboard({
     .map((id) => ROLE_DASHBOARD_BY_ID[id])
     .filter((item): item is (typeof ROLE_DASHBOARD_BY_ID)[keyof typeof ROLE_DASHBOARD_BY_ID] => Boolean(item));
   const layout = roleLayout(role.code);
+  const trends = useMemo(() => buildRoleTrends(project, quality), [project, quality]);
   const [detail, setDetail] = useState<DrilldownPayload | null>(null);
   const open = (payload: DrilldownPayload | null | undefined) => {
     if (payload) setDetail(payload);
@@ -324,8 +327,16 @@ export function RoleDashboard({
       }
       case 'trend':
         return (
-          <Panel className="role-panel" title="Xu hướng 8 tuần của Tổng công ty">
-            <TrendChart data={exec.trend} />
+          <Panel
+            className="role-panel"
+            title="Xu hướng vận hành 8 tuần"
+            actions={
+              <a className="cell-link" href={`#/du-an?ky=${periodId}`}>
+                Mở dashboard dự án
+              </a>
+            }
+          >
+            <TrendsPanel trends={trends} />
           </Panel>
         );
       case 'queue':

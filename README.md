@@ -7,7 +7,7 @@ Bản dựng giao diện dashboard theo bộ tài liệu phân tích chỉ số 
 ```bash
 npm install
 npm run dev        # http://127.0.0.1:5180
-npm test           # 25 test node:test trên domain, fixture và xuất báo cáo
+npm test           # 26 test node:test trên domain, fixture và xuất báo cáo
 npm run lint       # oxlint
 npm run build      # tsc -b && vite build -> dist/
 ```
@@ -22,7 +22,7 @@ Yêu cầu Node ≥ 22 (đã chạy và kiểm chứng trên Node 24). Cổng de
 | `#/tong-cong-ty` | Hoàn chỉnh | Dashboard điều hành: 4 thẻ tổng hợp, ma trận 7 chỉ số × 6 dự án (tô màu theo ngưỡng), hàng đợi theo trung tâm, xu hướng 8 tuần, drill từ thẻ/tế bào ma trận, xuất CSV ma trận |
 | `#/dinh-nghia-chi-so` | Hoàn chỉnh | 7 phiếu định nghĩa chỉ số: công thức, ngưỡng, đích khoan sâu, chủ sở hữu, tần suất |
 | `#/cong-viec-cua-toi` | Hoàn chỉnh | Công việc của tôi (My Tasks) theo vai trò minh họa `KS_TH · TT Cầu`: 4 thẻ tóm tắt (quá hạn, chờ xử lý, bị trả lại, vấn đề được giao), hàng đợi hợp nhất có tìm kiếm nhanh (bỏ dấu), chip lọc theo loại (chip đếm 0 bị vô hiệu) + lọc bộ môn/cổng (chỉ liệt kê cổng có dữ liệu) + sắp xếp (bấm tiêu đề cột; trên mobile dùng dropdown Sắp xếp trong khay "Bộ lọc" thu gọn), phân trang chọn 10/15/25/50 dòng mỗi trang (Trước/Sau), cột Trạng thái gộp badge theo loại (Vấn đề quá hạn/đang mở, Chờ xử lý dùng tông cảnh báo), cột Thời gian xử lý (giá trị dạng ngày kèm "Trả lại dd/mm/yyyy" cho hồ sơ trả lại), chip vai trò ghi rõ "Kỹ sư thiết kế · TT Cầu", tiêu đề bảng cột dính khi cuộn ở màn rộng, bấm thẻ/dòng mở bản ghi gốc |
-| `#/vi-tri` | Hoàn chỉnh | Khi mở web tự hiện **popup chọn vai trò** (24 mã vị trí, 5 nhóm theo tài liệu, tìm kiếm/lọc nhóm, mở lại vai trò gần đây; bắt buộc chọn một vai trò trước khi vào dashboard); chọn xong popup đóng và mở dashboard riêng của vai trò với **bố cục khối khác nhau cho từng vị trí** (16 loại khối: điều hành, ma trận dự án, xu hướng 8 tuần, hàng đợi trung tâm, 7 chỉ số dự án, S-curve, cổng C1–C9, lý do trả lại, chất lượng mô hình, bộ quy tắc IFC, vấn đề, bản ghi trong phạm vi, quyền/nhiệm vụ, dashboard liên quan…), số liệu lọc theo phạm vi vai trò và khoan sâu 100% ra bản ghi gốc; nút "Đổi vai trò" mở lại popup trên dashboard hiện tại (đóng được nếu giữ vai trò cũ); đối chiếu bảng 25 role ERP–CDE (vai trò Chủ đầu tư ngoài hệ thống không tính vào 24 vị trí) |
+| `#/vi-tri` | Hoàn chỉnh | Khi mở web tự hiện **popup chọn vai trò** (24 mã vị trí, 5 nhóm theo tài liệu, tìm kiếm/lọc nhóm, mở lại vai trò gần đây; bắt buộc chọn một vai trò trước khi vào dashboard); chọn xong popup đóng và mở dashboard riêng của vai trò với **bố cục khối khác nhau cho từng vị trí** (16 loại khối: điều hành, ma trận dự án, cụm 4 biểu đồ xu hướng 8 tuần (đúng hạn, đạt lần đầu KCS, tồn cổng, chất lượng dữ liệu), hàng đợi trung tâm, 7 chỉ số dự án, S-curve, cổng C1–C9, lý do trả lại, chất lượng mô hình, bộ quy tắc IFC, vấn đề, bản ghi trong phạm vi, quyền/nhiệm vụ, dashboard liên quan…), số liệu lọc theo phạm vi vai trò và khoan sâu 100% ra bản ghi gốc; nút "Đổi vai trò" mở lại popup trên dashboard hiện tại (đóng được nếu giữ vai trò cũ); đối chiếu bảng 25 role ERP–CDE (vai trò Chủ đầu tư ngoài hệ thống không tính vào 24 vị trí) |
 | `#/chat-luong-mo-hinh` | Hoàn chỉnh | Bảng theo dõi chất lượng mô hình (S9): 4 thẻ tóm tắt (đặt tên/siêu dữ liệu, IFC đạt quy tắc TEDI-CS, lỗi chặn/1.000 đối tượng, vấn đề mở), chất lượng theo bộ môn, bộ quy tắc, file IFC lỗi chặn, hồ sơ bị chặn khi nộp; ghi rõ va chạm/TEDI-CS thuộc 2027 |
 | `#/tim-kiem` | Hoàn chỉnh | Tìm kiếm toàn cục 217 bản ghi (hồ sơ nộp 125, bị trả lại 32, quá hạn 6, mô hình IFC 31, issue 23): lọc theo loại, bộ môn, cổng kiểm soát; kết quả hiển thị từng lô 20, bấm dòng mở bản ghi gốc |
 
@@ -44,9 +44,11 @@ src/
     evaluate.ts      # Tính KPI, ngưỡng/màu, S-curve + dự báo, gate queue, Pareto, drill map
     pages.ts         # Dựng view cho Công việc của tôi, Chất lượng mô hình (S9), chỉ mục Tìm kiếm
     positions.ts     # Dựng dashboard theo vị trí: số liệu khoan sâu từ bản ghi gốc theo phạm vi vai trò
+    trends.ts        # Chuỗi xu hướng 8 tuần cho vai trò, điểm cuối khớp chỉ số kỳ đang xem
     evaluate.test.mjs
     pages.test.mjs   # Khóa bất biến UAT-12 cho 3 trang bổ sung
     positions.test.mjs # Khóa danh mục 24 vị trí, 8 dashboard và bất biến UAT-12 theo vị trí
+    trends.test.mjs  # Khóa xu hướng 8 tuần khớp KPI, hàng đợi và chất lượng dữ liệu kỳ đang xem
   data/
     repository.ts    # Điểm chọn nguồn dữ liệu duy nhất
     mock/fixtures.ts # Bản ghi gốc mô phỏng 3 kỳ, 6 dự án điều hành

@@ -562,6 +562,22 @@ export interface PositionRoleView {
   drill: Record<PositionCategory, DrilldownPayload>;
 }
 
+export interface RoleTrendPoint {
+  week: string;
+  onTime: number;
+  firstPass: number;
+  overdue: number;
+  pending: number;
+  naming: number;
+  ifc: number;
+}
+
+export interface RoleTrendsView {
+  meta: ProjectDataset['meta'];
+  periodLabel: string;
+  points: RoleTrendPoint[];
+}
+
 export interface KpiRepository {
   listPeriods(): Promise<PeriodOption[]>;
   listDisciplines(): Promise<DisciplineOption[]>;
