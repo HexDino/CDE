@@ -2,6 +2,7 @@ import { DISCIPLINE_LABELS, GATE_MAP, RETURN_REASON_LABELS } from './kpiDefiniti
 import { fmtDate, fmtInt, fmtNum } from './evaluate.ts';
 import { buildRoleWorkspace } from './roleWorkspaces.ts';
 import { POSITION_ROLES, positionName } from './roles.ts';
+import { roleScopeDiscipline, roleScopeLevel } from './roleScope.ts';
 import type {
   DrilldownPayload,
   GateId,
@@ -28,11 +29,18 @@ function roleDrillFootnote(role: PositionRole, periodLabel: string): string {
 
 function scopedOverdue(role: PositionRole, ds: ProjectDataset): OverdueTaskRecord[] {
   const codes = new Set(role.scopeCodes ?? []);
+  const discipline = roleScopeDiscipline(role);
+  const kcsDepartment = role.code === 'KCS_TT' && discipline !== undefined;
   return ds.overdueTasks
     .filter((task) => {
       if (role.scoping === 'org') return true;
       if (role.scoping === 'quality') {
-        return (task.gate !== null && KCS_GATES.includes(task.gate)) || codes.has(task.holderRole);
+        const kcsGate = task.gate !== null && KCS_GATES.includes(task.gate);
+        if (kcsDepartment) return (kcsGate && task.discipline === discipline) || codes.has(task.holderRole);
+        return kcsGate || codes.has(task.holderRole);
+      }
+      if (roleScopeLevel(role) === 'bo-mon' || roleScopeLevel(role) === 'don-vi') {
+        return discipline ? task.discipline === discipline && codes.has(task.holderRole) : codes.has(task.holderRole);
       }
       return codes.has(task.holderRole);
     })
@@ -42,10 +50,19 @@ function scopedOverdue(role: PositionRole, ds: ProjectDataset): OverdueTaskRecor
 
 function scopedPending(role: PositionRole, ds: ProjectDataset): GateQueueRecord[] {
   const codes = new Set(role.scopeCodes ?? []);
+  const discipline = roleScopeDiscipline(role);
+  const kcsDepartment = role.code === 'KCS_TT' && discipline !== undefined;
   return ds.gateQueue
     .filter((item) => {
       if (role.scoping === 'org') return true;
-      if (role.scoping === 'quality') return KCS_GATES.includes(item.gate) || codes.has(item.holderRole);
+      if (role.scoping === 'quality') {
+        const kcsGate = KCS_GATES.includes(item.gate);
+        if (kcsDepartment) return (kcsGate && item.discipline === discipline) || codes.has(item.holderRole);
+        return kcsGate || codes.has(item.holderRole);
+      }
+      if (roleScopeLevel(role) === 'bo-mon' || roleScopeLevel(role) === 'don-vi') {
+        return discipline ? item.discipline === discipline && codes.has(item.holderRole) : codes.has(item.holderRole);
+      }
       return codes.has(item.holderRole);
     })
     .slice()
@@ -54,11 +71,15 @@ function scopedPending(role: PositionRole, ds: ProjectDataset): GateQueueRecord[
 
 function scopedIssues(role: PositionRole, ds: ProjectDataset): IssueRecord[] {
   const codes = new Set(role.scopeCodes ?? []);
+  const discipline = roleScopeDiscipline(role);
   return ds.issues
     .filter((issue) => {
       if (role.scoping === 'org') return true;
       if (role.scoping === 'quality') {
         return role.code === 'KCS_TT' ? codes.has(issue.assignee) : true;
+      }
+      if (roleScopeLevel(role) === 'bo-mon' || roleScopeLevel(role) === 'don-vi') {
+        return discipline ? issue.discipline === discipline && codes.has(issue.assignee) : codes.has(issue.assignee);
       }
       return codes.has(issue.assignee);
     })
@@ -68,9 +89,14 @@ function scopedIssues(role: PositionRole, ds: ProjectDataset): IssueRecord[] {
 
 function scopedReturns(role: PositionRole, ds: ProjectDataset): ReturnEventRecord[] {
   const all = ds.returns.slice().sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
-  if (role.scoping === 'org' || role.scoping === 'quality') return all;
-  if (role.discipline) return all.filter((item) => item.discipline === role.discipline);
+  const level = roleScopeLevel(role);
   const codes = new Set(role.scopeCodes ?? []);
+  if (level === 'toan-tct' || level === 'du-an') return all;
+  if (level === 'ca-nhan' || level === 'goi-ngoai') {
+    return all.filter((item) => Boolean(item.ownerRole && codes.has(item.ownerRole)));
+  }
+  const discipline = roleScopeDiscipline(role);
+  if (discipline) return all.filter((item) => item.discipline === discipline);
   return all.filter((item) => Boolean(item.ownerRole && codes.has(item.ownerRole)));
 }
 

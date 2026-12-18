@@ -1,5 +1,6 @@
 import { GATE_MAP } from '../../domain/kpiDefinitions.ts';
 import { POSITION_BY_CODE } from '../../domain/roles.ts';
+import { roleScopeDiscipline, roleScopeLevel } from '../../domain/roleScope.ts';
 import type {
   DemoUser,
   Discipline,
@@ -179,7 +180,10 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
   const role = POSITION_BY_CODE[user.roleCode];
   const rng = makeRng(hashSeed(`${user.id}|project|${periodId}`));
   const personalCode = role?.scopeCodes?.[0] ?? role?.code ?? user.roleCode;
-  const roleDiscipline = role?.discipline;
+  const roleDiscipline = role ? roleScopeDiscipline(role) : undefined;
+  const personalOwner = role
+    ? roleScopeLevel(role) === 'ca-nhan' || (role.scoping === 'own' && !roleDiscipline)
+    : false;
   const suffix = user.id.replace(/[^A-Za-z0-9]/g, '');
 
 
@@ -354,10 +358,7 @@ export function buildUserProjectDataset(periodId: string, user: DemoUser): Proje
 
   /* Lượt trả lại */
   const returnsCount = int(rng, 18, 40);
-  const personalReturnCount =
-    role?.scoping === 'own' && !roleDiscipline
-      ? Math.min(returnsCount, int(rng, 2, 6))
-      : 0;
+  const personalReturnCount = personalOwner ? Math.min(returnsCount, int(rng, 2, 6)) : 0;
   const roleReturnFloor = roleDiscipline ? Math.min(returnsCount, int(rng, 3, 8)) : 0;
   const returns: ReturnEventRecord[] = Array.from({ length: returnsCount }, (_, i) => {
     const src = base.returns[i % base.returns.length];

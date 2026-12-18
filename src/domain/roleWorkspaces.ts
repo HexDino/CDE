@@ -1,6 +1,7 @@
 import { DISCIPLINE_LABELS, GATE_MAP, RETURN_REASON_LABELS } from './kpiDefinitions.ts';
 import { fmtDate, fmtInt, fmtNum, fmtPct } from './evaluate.ts';
 import { POSITION_GROUPS, POSITION_ROLES, positionName } from './roles.ts';
+import { roleScopeDiscipline, roleScopeLevel, scopedDatasetForRole, scopeWorkspaceForRole } from './roleScope.ts';
 import type {
   Discipline,
   DrilldownPayload,
@@ -461,10 +462,16 @@ function clashMatrixRows(records: readonly IssueRecord[]): RoleMatrixRow[] {
 
 function scopedPendingRecords(role: PositionRole, ds: ProjectDataset): GateQueueRecord[] {
   const codes = new Set(role.scopeCodes ?? []);
+  const discipline = roleScopeDiscipline(role);
+  const kcsDepartment = role.code === 'KCS_TT' && discipline !== undefined;
   return ds.gateQueue
     .filter((item) => {
       if (role.scoping === 'org') return true;
-      if (role.scoping === 'quality') return item.gate === 'C3' || item.gate === 'C5' || codes.has(item.holderRole);
+      if (role.scoping === 'quality') {
+        const kcsGate = item.gate === 'C3' || item.gate === 'C5';
+        if (kcsDepartment) return (kcsGate && item.discipline === discipline) || codes.has(item.holderRole);
+        return kcsGate || codes.has(item.holderRole);
+      }
       return codes.has(item.holderRole);
     })
     .slice()
@@ -473,11 +480,15 @@ function scopedPendingRecords(role: PositionRole, ds: ProjectDataset): GateQueue
 
 function scopedOverdueRecords(role: PositionRole, ds: ProjectDataset): OverdueTaskRecord[] {
   const codes = new Set(role.scopeCodes ?? []);
+  const discipline = roleScopeDiscipline(role);
+  const kcsDepartment = role.code === 'KCS_TT' && discipline !== undefined;
   return ds.overdueTasks
     .filter((task) => {
       if (role.scoping === 'org') return true;
       if (role.scoping === 'quality') {
-        return (task.gate !== null && (task.gate === 'C3' || task.gate === 'C5')) || codes.has(task.holderRole);
+        const kcsGate = task.gate !== null && (task.gate === 'C3' || task.gate === 'C5');
+        if (kcsDepartment) return (kcsGate && task.discipline === discipline) || codes.has(task.holderRole);
+        return kcsGate || codes.has(task.holderRole);
       }
       return codes.has(task.holderRole);
     })
@@ -499,13 +510,18 @@ function scopedIssueRecords(role: PositionRole, ds: ProjectDataset): IssueRecord
 
 function scopedReturnRecords(role: PositionRole, ds: ProjectDataset): ReturnEventRecord[] {
   const all = ds.returns.slice().sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
-  if (role.scoping === 'org' || role.scoping === 'quality') return all;
-  if (role.discipline) return all.filter((item) => item.discipline === role.discipline);
+  const level = roleScopeLevel(role);
   const codes = new Set(role.scopeCodes ?? []);
+  if (level === 'toan-tct' || level === 'du-an') return all;
+  if (level === 'ca-nhan' || level === 'goi-ngoai') {
+    return all.filter((item) => Boolean(item.ownerRole && codes.has(item.ownerRole)));
+  }
+  const discipline = roleScopeDiscipline(role);
+  if (discipline) return all.filter((item) => item.discipline === discipline);
   return all.filter((item) => Boolean(item.ownerRole && codes.has(item.ownerRole)));
 }
 
-export function buildRoleWorkspace(
+function buildScopedRoleWorkspace(
   role: PositionRole,
   ds: ProjectDataset,
   summary: PositionSummary,
@@ -681,7 +697,7 @@ export function buildRoleWorkspace(
                 { label: 'Xem việc quá hạn', drill: roleRef('overdue') },
               ),
             ],
-            { badge: `${fmtInt(ds.onTime.length)} hồ sơ`, visuals: ['matrix'] },
+            { badge: `${fmtInt(ds.onTime.length)} hồ sơ`, visuals: ['matrix', 'queue'] },
           ),
           makeTab(
             'intervention',
@@ -747,7 +763,7 @@ export function buildRoleWorkspace(
                 ['left', 'left', 'left', 'left'],
               ),
             ],
-            { badge: `${fmtInt(ds.gateCompliance.length)} cổng` },
+            { badge: `${fmtInt(summary.pending)} hồ sơ chờ` },
           ),
         ],
       };
@@ -1008,9 +1024,9 @@ export function buildRoleWorkspace(
             tone: 'danger',
             drill: topReason?.drill,
           }),
-          metric('revisions', 'Số vòng trình trung bình', fmtNum(avgRounds, 1, 1), `${fmtInt(manyRounds)} hồ sơ ≥ 3 vòng`, {
-            tone: avgRounds > 1.5 ? 'warn' : 'ok',
-            drill: projectRef('revisions'),
+          metric('assigned-returns', 'Hồ sơ từng bị trả lại', fmtInt(summary.returns), 'trong phạm vi được giao', {
+            tone: summary.returns > 0 ? 'warn' : 'ok',
+            drill: roleRef('returns'),
           }),
         ],
         functions: [
@@ -2176,7 +2192,7 @@ export function buildRoleWorkspace(
                 'bimmodeler-discipline',
                 'Mô hình đạt theo bộ môn',
                 'half',
-                ifcBarsByDisc.map((item) => ({ ...item, drill: qualityRef('ifc') })),
+                ifcBarsByDisc.filter((item) => item.value > 0),
                 'Tổng mô hình đã kiểm',
                 `${fmtInt(ds.ifcChecks.length)} file`,
                 { label: 'Xem file IFC lỗi', drill: qualityRef('failed_ifc') },
@@ -2344,11 +2360,11 @@ export function buildRoleWorkspace(
             tone: summary.overdue > 0 ? 'danger' : 'ok',
             drill: roleRef('overdue'),
           }),
-          metric('pending', 'Hồ sơ chờ tôi xử lý', fmtInt(summary.pending), 'tại cổng C1', {
+          metric('pending', 'Hồ sơ chờ tôi xử lý', fmtInt(summary.pending), 'trong Chương được giao', {
             tone: summary.pending > 0 ? 'warn' : 'ok',
             drill: roleRef('pending'),
           }),
-          metric('returns', 'Hồ sơ bị trả lại', fmtInt(summary.returns), 'bộ môn Cầu', {
+          metric('returns', 'Hồ sơ bị trả lại của tôi', fmtInt(summary.returns), 'cần bổ sung theo góp ý', {
             tone: summary.returns > 0 ? 'danger' : 'neutral',
             drill: roleRef('returns'),
           }),
@@ -2443,7 +2459,7 @@ export function buildRoleWorkspace(
                 {
                   id: 'naming',
                   label: 'Kiểm tra tên tệp & metadata',
-                  meta: `${fmtInt(caublocked)} hồ sơ Cầu bị chặn`,
+                  meta: `${fmtInt(caublocked)} hồ sơ được giao bị chặn`,
                   state: caublocked > 0 ? 'active' : 'done',
                 },
                 {
@@ -2462,7 +2478,7 @@ export function buildRoleWorkspace(
               checksPanel('ksth-checks', 'Kiểm tra nhanh trước khi nộp', 'half', [
                 {
                   label: 'Đúng quy tắc đặt tên',
-                  sub: `${fmtPct(caurate)} hồ sơ Cầu đạt lần đầu`,
+                  sub: `${fmtPct(caurate)} hồ sơ được giao đạt lần đầu`,
                   tone: caurate !== null && caurate >= 95 ? 'ok' : 'warn',
                 },
                 {
@@ -2610,8 +2626,8 @@ export function buildRoleWorkspace(
                 {
                   id: 'metadata',
                   label: 'Kiểm tra tên tệp, metadata',
-                  meta: `${fmtInt(namingBlocked.length)} hồ sơ bị chặn toàn kỳ`,
-                  state: namingBlocked.length > 0 ? 'active' : 'done',
+                  meta: `${fmtInt(summary.returns)} hồ sơ cần bổ sung`,
+                  state: summary.returns > 0 ? 'active' : 'done',
                 },
                 {
                   id: 'attach',
@@ -2751,9 +2767,9 @@ export function buildRoleWorkspace(
             tone: summary.overdue > 0 ? 'danger' : 'ok',
             drill: roleRef('overdue'),
           }),
-          metric('revisions', 'Số vòng trình trung bình', fmtNum(avgRounds, 1, 1), `${fmtInt(manyRounds)} hồ sơ ≥ 3 vòng`, {
-            tone: avgRounds > 1.5 ? 'warn' : 'ok',
-            drill: projectRef('revisions'),
+          metric('assigned-returns', 'Hồ sơ từng bị trả lại', fmtInt(summary.returns), 'trong phạm vi được giao', {
+            tone: summary.returns > 0 ? 'warn' : 'ok',
+            drill: roleRef('returns'),
           }),
         ],
         functions: [
@@ -2832,9 +2848,9 @@ export function buildRoleWorkspace(
             tone: 'warn',
             drill: projectRef('reason:R05'),
           }),
-          metric('kcs', 'Hồ sơ đạt KCS lần đầu', fmtPct(kcsRate), `${fmtInt(kcsPassed)}/${fmtInt(ds.kcsVisits.length)} lượt KCS`, {
-            tone: 'neutral',
-            drill: projectRef('first_pass'),
+          metric('returns', 'Hồ sơ bị trả lại được giao', fmtInt(summary.returns), 'cần đối chiếu khi thẩm định', {
+            tone: summary.returns > 0 ? 'warn' : 'ok',
+            drill: roleRef('returns'),
           }),
         ],
         functions: [
@@ -2886,31 +2902,34 @@ export function buildRoleWorkspace(
             'appraisal-conclusion',
             'Kết luận thẩm định',
             [
-              tablePanel(
-                'thamdinh-gates',
-                'Điều kiện cổng G1/G4/G5/G6',
-                'full',
-                ['Cổng', 'Điều kiện', 'Trạng thái', 'Ghi nhận'],
-                ds.gateCompliance.map((gate) => ({
-                  id: gate.code,
-                  cells: [
-                    `${gate.code} · ${gate.name}`,
-                    gate.valueLabel,
-                    gate.status === 'ok' ? 'Đạt' : gate.status === 'warn' ? 'Cần lưu ý' : 'Chưa đạt',
-                    gate.detail,
-                  ],
-                  tone: gate.status,
-                })),
-                ['left', 'left', 'left', 'left'],
-              ),
+              stepsPanel('thamdinh-flow', 'Trình tự kết luận thẩm định', 'full', [
+                {
+                  id: 'receive',
+                  label: 'Tiếp nhận hồ sơ trình thẩm định',
+                  meta: `${fmtInt(summary.pending)} hồ sơ đang chờ`,
+                  state: summary.pending > 0 ? 'active' : 'done',
+                },
+                {
+                  id: 'legal',
+                  label: 'Đối chiếu pháp lý và tiêu chuẩn TEDI',
+                  meta: `${fmtInt(returnsSorted.length)} lượt trả lại được giao`,
+                  state: returnsSorted.length > 0 ? 'active' : 'done',
+                },
+                {
+                  id: 'conclude',
+                  label: 'Ghi nhận kết luận thẩm định',
+                  meta: `${fmtInt(summary.overdue)} hồ sơ quá hạn cần xử lý`,
+                  state: summary.overdue > 0 ? 'todo' : 'done',
+                },
+              ]),
               checksPanel('thamdinh-basis', 'Căn cứ kết luận thẩm định', 'full', [
-                { label: 'Tỷ lệ đạt KCS lần đầu', sub: `${fmtPct(kcsRate)} trên ${fmtInt(ds.kcsVisits.length)} lượt` },
-                { label: 'Số vòng trình trung bình', sub: `${fmtNum(avgRounds, 1, 1)} vòng · ${fmtInt(manyRounds)} hồ sơ ≥ 3 vòng` },
                 { label: 'Hồ sơ sai chuẩn cần đối chiếu', sub: `${fmtInt(returnsSorted.filter((item) => item.reasonCode === 'R05').length)} lượt R05`, tone: returnsSorted.some((item) => item.reasonCode === 'R05') ? 'warn' : 'ok' },
+                { label: 'Hồ sơ bị trả lại được giao', sub: `${fmtInt(summary.returns)} hồ sơ`, tone: summary.returns > 0 ? 'warn' : 'ok' },
                 { label: 'Hồ sơ đang chờ thẩm định', sub: `${fmtInt(summary.pending)} hồ sơ`, tone: summary.pending > 0 ? 'warn' : 'ok' },
+                { label: 'Hồ sơ quá hạn thẩm định', sub: `${fmtInt(summary.overdue)} hồ sơ`, tone: summary.overdue > 0 ? 'danger' : 'ok' },
               ]),
             ],
-            { badge: `${fmtInt(ds.gateCompliance.length)} cổng` },
+            { badge: `${fmtInt(summary.pending)} hồ sơ chờ` },
           ),
         ],
       };
@@ -3168,4 +3187,14 @@ export function buildRoleWorkspace(
         ],
       };
   }
+}
+
+export function buildRoleWorkspace(
+  role: PositionRole,
+  ds: ProjectDataset,
+  summary: PositionSummary,
+  drill: Record<PositionCategory, DrilldownPayload>,
+): RoleWorkspace {
+  const scoped = scopedDatasetForRole(role, ds);
+  return scopeWorkspaceForRole(role, buildScopedRoleWorkspace(role, scoped, summary, drill));
 }

@@ -399,6 +399,12 @@ p {
   font-weight: 500;
 }
 
+.chip--scope-level {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-fg);
+  font-weight: 600;
+}
+
 /* ---------- Điều khiển ---------- */
 
 .masthead__controls {

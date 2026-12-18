@@ -11,6 +11,7 @@ import { SelectField } from '../ui/SelectField';
 import { StatusBadge } from '../ui/StatusBadge';
 import { fmtDate, fmtInt, fmtNum, fmtPct } from '../../domain/evaluate';
 import { buildRoleTrends } from '../../domain/trends';
+import { roleScopeLevel, type RoleScopeLevel } from '../../domain/roleScope';
 import { KPI_DEFINITIONS } from '../../domain/kpiDefinitions';
 import { POSITION_GROUP_BY_ID, ROLE_DASHBOARD_BY_ID, positionLabel } from '../../domain/roles';
 import type {
@@ -43,6 +44,15 @@ interface RoleDashboardProps {
   onPeriodChange: (periodId: string) => void;
   onChangeRole: () => void;
 }
+
+const SCOPE_LEVEL_LABEL: Record<RoleScopeLevel, string> = {
+  'toan-tct': 'Phạm vi: Toàn Tổng công ty',
+  'du-an': 'Phạm vi: Dự án',
+  'bo-mon': 'Phạm vi: Bộ môn',
+  'don-vi': 'Phạm vi: Đơn vị',
+  'ca-nhan': 'Phạm vi: Cá nhân',
+  'goi-ngoai': 'Phạm vi: Gói ngoài',
+};
 
 function dashboardHref(
   dashboard: { route?: string; routeParams?: Record<string, string> },
@@ -83,9 +93,16 @@ export function RoleDashboard({
 }: RoleDashboardProps) {
   const { role, workspace } = roleView;
   const group = POSITION_GROUP_BY_ID[role.group];
+  const scopeLevel = roleScopeLevel(role);
   const dashboards = role.dashboards
     .map((id) => ROLE_DASHBOARD_BY_ID[id])
-    .filter((item): item is (typeof ROLE_DASHBOARD_BY_ID)[keyof typeof ROLE_DASHBOARD_BY_ID] => Boolean(item));
+    .filter((item): item is (typeof ROLE_DASHBOARD_BY_ID)[keyof typeof ROLE_DASHBOARD_BY_ID] => Boolean(item))
+    .filter((item) => {
+      if (scopeLevel === 'toan-tct') return true;
+      if (scopeLevel === 'du-an') return item.route !== 'tong-cong-ty';
+      if (scopeLevel === 'ca-nhan') return item.id === 'ca-nhan';
+      return false;
+    });
   const trends = useMemo(() => buildRoleTrends(project, quality), [project, quality]);
   const [functionId, setFunctionId] = useState(workspace.functions[0]?.id ?? '');
   const activeFunction = workspace.functions.find((item) => item.id === functionId) ?? workspace.functions[0];
@@ -596,7 +613,7 @@ export function RoleDashboard({
   };
 
   return (
-    <div className="page page--role-dashboard" data-role={role.code}>
+    <div className="page page--role-dashboard" data-role={role.code} data-scope={scopeLevel}>
       <header className="masthead">
         <div className="masthead__main">
           <nav className="breadcrumb" aria-label="Vị trí trang">
@@ -614,6 +631,9 @@ export function RoleDashboard({
             <h1 className="page-title">{role.name}</h1>
             <span className="chip chip--scope">{role.code}</span>
             <span className="chip">{group?.label ?? role.group}</span>
+            <span className="chip chip--scope-level" title={`Phạm vi dữ liệu: ${role.scope}`}>
+              {SCOPE_LEVEL_LABEL[scopeLevel]}
+            </span>
           </div>
         </div>
         <div className="masthead__controls">

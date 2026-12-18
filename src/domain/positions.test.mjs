@@ -13,6 +13,9 @@ import {
   positionName,
 } from './roles.ts';
 import { buildProjectDataset } from '../data/mock/fixtures.ts';
+import { buildUserProjectDataset } from '../data/mock/userVariants.ts';
+import { makeCustomUser } from './demoUsers.ts';
+import { roleScopeLevel, scopedDatasetForRole } from './roleScope.ts';
 
 const T51 = buildProjectDataset('2026-T51');
 const T50 = buildProjectDataset('2026-T50');
@@ -153,7 +156,7 @@ test('scope rules derive counts from raw records without inflating them', () => 
   assert.equal(ks.summary.issues, T51.issues.filter((i) => i.assignee === 'KS_TH').length);
   assert.equal(
     ks.summary.returns,
-    T51.returns.filter((r) => r.discipline === ks.role.discipline).length,
+    T51.returns.filter((r) => r.ownerRole === 'KS_TH').length,
   );
 
   const qlcl = byCode.QLCL;
@@ -175,7 +178,10 @@ test('scope rules derive counts from raw records without inflating them', () => 
   assert.equal(kcs.summary.issues, T51.issues.filter((i) => i.assignee === 'KCS_TT').length);
 
   const leadership = byCode.LD_DVSX;
-  assert.equal(leadership.summary.pending, T51.gateQueue.filter((g) => g.holderRole === 'LĐ TT').length);
+  assert.equal(
+    leadership.summary.pending,
+    T51.gateQueue.filter((g) => g.holderRole === 'LĐ TT' && g.discipline === leadership.role.discipline).length,
+  );
 
   const subcontractor = byCode.LD_TP;
   assert.deepEqual(subcontractor.summary, { overdue: 0, pending: 0, issues: 0, returns: 0 });
@@ -215,4 +221,63 @@ test('every role workspace link resolves to an existing drill-down list', () => 
       assert.doesNotMatch(JSON.stringify(roleView.workspace), /NaN|undefined/);
     }
   }
+});
+
+test('scope levels narrow visibility from corporate overview to personal slice', () => {
+  const levels = POSITION_ROLES.map((role) => ({ code: role.code, level: roleScopeLevel(role) }));
+  const count = (level) => levels.filter((item) => item.level === level).length;
+  assert.equal(count('toan-tct'), 5);
+  assert.equal(count('du-an'), 4);
+  assert.equal(count('bo-mon'), 4);
+  assert.equal(count('don-vi'), 4);
+  assert.equal(count('ca-nhan'), 2);
+  assert.equal(count('goi-ngoai'), 5);
+  assert.equal(levels.find((item) => item.code === 'TGD').level, 'toan-tct');
+  assert.equal(levels.find((item) => item.code === 'KS_TH').level, 'ca-nhan');
+  assert.equal(levels.find((item) => item.code === 'LD_TP').level, 'goi-ngoai');
+
+  const roleByName = Object.fromEntries(POSITION_ROLES.map((role) => [role.code, role]));
+  const base = buildProjectDataset(T51);
+  const scopedKs = scopedDatasetForRole(roleByName.KS_TH, base);
+  assert.ok(scopedKs.overdueTasks.length < base.overdueTasks.length);
+  assert.ok(scopedKs.gateQueue.length < base.gateQueue.length);
+  assert.ok(scopedKs.issues.length < base.issues.length);
+  assert.equal(scopedDatasetForRole(roleByName.TGD, base).overdueTasks.length, base.overdueTasks.length);
+
+  const tgdDs = buildUserProjectDataset(T51, makeCustomUser('TGD', 'Nguyễn Văn An'));
+  const ksDs = buildUserProjectDataset(T51, makeCustomUser('KS_TH', 'Nguyễn Văn An'));
+  const tgdView = buildPositionsView(tgdDs, tgdDs.meta.periodLabel);
+  const ksView = buildPositionsView(ksDs, ksDs.meta.periodLabel);
+  const tgd = tgdView.roles.find((item) => item.role.code === 'TGD');
+  const ks = ksView.roles.find((item) => item.role.code === 'KS_TH');
+  for (const category of ['overdue', 'pending', 'issues', 'returns']) {
+    assert.ok(tgd.summary[category] > ks.summary[category], `TGD phải rộng hơn KS_TH ở ${category}`);
+  }
+  assert.deepEqual(tgd.workspace.functions.flatMap((tab) => tab.visuals ?? []), ['matrix', 'queue']);
+  assert.deepEqual(ks.workspace.functions.flatMap((tab) => tab.visuals ?? []), []);
+
+  const globalRefs = [];
+  for (const roleView of tgdView.roles) {
+    const level = roleScopeLevel(roleView.role);
+    const scoped = level !== 'toan-tct' && level !== 'du-an';
+    const refs = [
+      ...roleView.workspace.metrics.map((item) => item.drill),
+      ...roleView.workspace.functions.flatMap((tab) =>
+        tab.panels.flatMap((spec) => [
+          spec.action?.drill,
+          ...(spec.body.kind === 'list' ? spec.body.items.map((item) => item.drill) : []),
+          ...(spec.body.kind === 'bars' ? spec.body.items.map((item) => item.drill) : []),
+          ...(spec.body.kind === 'timeline' ? spec.body.items.map((item) => item.drill) : []),
+          ...(spec.body.kind === 'matrix' ? spec.body.rows.flatMap((row) => row.cells.map((cell) => cell.drill)) : []),
+        ]),
+      ),
+    ].filter(Boolean);
+    if (scoped) {
+      assert.ok(refs.every((ref) => ref.scope === 'role'), `${roleView.role.code} lọt liên kết ngoài phạm vi`);
+      assert.deepEqual(roleView.workspace.functions.flatMap((tab) => tab.visuals ?? []), [], `${roleView.role.code} lọt biểu đồ toàn cục`);
+    } else {
+      globalRefs.push(...refs.filter((ref) => ref.scope !== 'role'));
+    }
+  }
+  assert.ok(globalRefs.length > 0, 'cấp toàn TCT/dự án phải có liên kết phạm vi rộng');
 });
