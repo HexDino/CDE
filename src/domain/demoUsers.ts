@@ -99,3 +99,29 @@ export function findDemoUser(userId: string | null | undefined): DemoUser | unde
 export function defaultDemoUser(roleCode: string): DemoUser | undefined {
   return demoUsersFor(roleCode)[0];
 }
+
+function hashName(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+export function normalizeFullName(input: string): string {
+  return input.trim().replace(/\s+/g, ' ');
+}
+
+export function makeCustomUser(roleCode: string, fullName: string): DemoUser | null {
+  const name = normalizeFullName(fullName);
+  if (!name) return null;
+  const units = UNITS_BY_ROLE[roleCode] ?? ['Đơn vị 01', 'Đơn vị 02', 'Đơn vị 03'];
+  const seed = hashName(`${roleCode}|${name.toLocaleLowerCase('vi')}`);
+  return {
+    id: `${roleCode}-u-${seed.toString(36)}`,
+    roleCode,
+    name,
+    unit: units[seed % units.length],
+  };
+}

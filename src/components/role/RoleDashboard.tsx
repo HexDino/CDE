@@ -33,9 +33,8 @@ interface RoleDashboardProps {
   project: ProjectDashboardView;
   exec: ExecutiveDashboardView;
   quality: ModelQualityView;
-  users: DemoUser[];
-  activeUserId: string | null;
-  onUserChange: (userId: string) => void;
+  user: DemoUser | null;
+  onChangeName: () => void;
   periodId: string;
   periods: PeriodOption[];
   updatedAt: string;
@@ -72,9 +71,8 @@ export function RoleDashboard({
   project,
   exec,
   quality,
-  users,
-  activeUserId,
-  onUserChange,
+  user: activeUser,
+  onChangeName,
   periodId,
   periods,
   updatedAt,
@@ -84,7 +82,6 @@ export function RoleDashboard({
   onChangeRole,
 }: RoleDashboardProps) {
   const { role, workspace } = roleView;
-  const activeUser = users.find((user) => user.id === activeUserId);
   const group = POSITION_GROUP_BY_ID[role.group];
   const dashboards = role.dashboards
     .map((id) => ROLE_DASHBOARD_BY_ID[id])
@@ -514,26 +511,20 @@ export function RoleDashboard({
         </div>
       </header>
 
-      {users.length > 0 ? (
-        <section className="role-users" aria-label="Hồ sơ người dùng demo">
-          <span className="role-users__label">Hồ sơ demo</span>
-          <div className="role-users__list" role="group" aria-label="Chọn người dùng demo">
-            {users.map((user) => {
-              const active = user.id === activeUserId;
-              return (
-                <button
-                  key={user.id}
-                  type="button"
-                  className={`role-user${active ? ' is-active' : ''}`}
-                  aria-pressed={active}
-                  onClick={() => onUserChange(user.id)}
-                  title={`${user.name} · ${user.unit}`}
-                >
-                  <span className="role-user__name">{user.name}</span>
-                  <span className="role-user__unit">{user.unit}</span>
-                </button>
-              );
-            })}
+      {activeUser ? (
+        <section className="role-users" aria-label="Người dùng đang xem">
+          <span className="role-users__label">Người dùng</span>
+          <div className="role-users__list" role="group" aria-label="Hồ sơ người dùng">
+            <button
+              type="button"
+              className="role-user is-active"
+              aria-pressed="true"
+              onClick={onChangeName}
+              title="Bấm để đổi họ và tên"
+            >
+              <span className="role-user__name">{activeUser.name}</span>
+              <span className="role-user__unit">{activeUser.unit} · Đổi họ tên</span>
+            </button>
           </div>
         </section>
       ) : null}

@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEMO_USERS, DEMO_USERS_BY_ROLE, demoUsersFor, findDemoUser } from './demoUsers.ts';
+import {
+  DEMO_USERS,
+  DEMO_USERS_BY_ROLE,
+  demoUsersFor,
+  findDemoUser,
+  makeCustomUser,
+  normalizeFullName,
+} from './demoUsers.ts';
 import { POSITION_ROLES } from './roles.ts';
 import { buildPositionsView } from './positions.ts';
 import { buildExecutiveView, buildProjectView } from './evaluate.ts';
@@ -118,5 +125,37 @@ test('each demo user has a different raw dataset and dashboard data (UAT-12)', (
     for (const category of ['overdue', 'pending', 'issues', 'returns']) {
       assert.ok(categorySeen[category], `${role.code} mỗi người dùng đều rỗng nhóm ${category}`);
     }
+  }
+});
+
+test('entered full name creates a deterministic role profile with distinct data (UAT-12)', () => {
+  assert.equal(normalizeFullName('  Nguyễn   Văn  An '), 'Nguyễn Văn An');
+  assert.equal(makeCustomUser('KS_TH', '   '), null);
+  assert.deepEqual(makeCustomUser('KS_TH', '  Nguyễn   Văn An '), makeCustomUser('KS_TH', 'Nguyễn Văn An'));
+
+  for (const role of POSITION_ROLES) {
+    const first = makeCustomUser(role.code, 'Nguyễn Văn An');
+    const second = makeCustomUser(role.code, 'Trần Thị Bình');
+    assert.ok(first && second);
+    assert.equal(first.roleCode, role.code);
+    assert.equal(first.name, 'Nguyễn Văn An');
+    assert.ok(first.unit.trim().length >= 3);
+    assert.notEqual(first.id, second.id);
+
+    const dsFirst = buildUserProjectDataset(T51, first);
+    const dsSecond = buildUserProjectDataset(T51, second);
+    const viewFirst = buildPositionsView(dsFirst, dsFirst.meta.periodLabel);
+    const viewSecond = buildPositionsView(dsSecond, dsSecond.meta.periodLabel);
+    const roleFirst = viewFirst.roles.find((item) => item.role.code === role.code);
+    const roleSecond = viewSecond.roles.find((item) => item.role.code === role.code);
+    assert.ok(roleFirst && roleSecond);
+    assert.equal(roleFirst.summary.overdue, roleFirst.drill.overdue.rows.length);
+    assert.equal(roleFirst.summary.pending, roleFirst.drill.pending.rows.length);
+    assert.equal(roleSecond.summary.issues, roleSecond.drill.issues.rows.length);
+    assert.notEqual(
+      JSON.stringify(roleFirst.workspace),
+      JSON.stringify(roleSecond.workspace),
+      `${role.code} phải có dữ liệu khác nhau giữa hai họ tên`,
+    );
   }
 });

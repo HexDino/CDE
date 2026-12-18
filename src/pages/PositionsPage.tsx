@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useHashRoute } from '../app/useHashRoute';
+import { NamePrompt } from '../components/role/NamePrompt';
 import { RoleChooser } from '../components/role/RoleChooser';
 import { RoleDashboard } from '../components/role/RoleDashboard';
 import { DashboardSkeleton, ErrorState } from '../components/ui/States';
-import { demoUsersFor } from '../domain/demoUsers';
+import { makeCustomUser, normalizeFullName } from '../domain/demoUsers';
 import { kpiRepository } from '../data/repository';
 import { POSITION_BY_CODE } from '../domain/roles';
 import type { PeriodOption } from '../domain/types';
@@ -31,27 +32,28 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
   const periods = periodOptions.length > 0 ? periodOptions : FALLBACK_PERIODS;
   const periodId = params.ky && periods.some((p) => p.id === params.ky) ? params.ky : periods[0].id;
   const activeRoleCode = params.vt && POSITION_BY_CODE[params.vt] ? params.vt : null;
-  const roleUsers = activeRoleCode ? demoUsersFor(activeRoleCode) : [];
-  const activeUser = roleUsers.find((user) => user.id === params.ng) ?? roleUsers[0] ?? null;
-  const activeUserId = activeUser?.id;
+  const activeName = normalizeFullName(params.ten ?? '') || null;
+  const activeUser = activeRoleCode && activeName ? makeCustomUser(activeRoleCode, activeName) : null;
+  const activeUserId = activeUser?.id ?? null;
   const [lastRoleCode, setLastRoleCode] = useState<string>(readLastRole);
-  /* Mở web là hiện popup chọn vai trò; chọn xong mới đóng popup và mở dashboard. */
-  const [pickerOpen, setPickerOpen] = useState(true);
+  /* Mở web là hiện popup chọn vai trò; chọn vai trò xong thì nhập họ và tên rồi mới mở dashboard. */
+  const [pickerOpen, setPickerOpen] = useState(() => !activeRoleCode);
+  const [renameOpen, setRenameOpen] = useState(false);
 
   const positionsState = useAsyncData(
-    () => kpiRepository.getPositions({ periodId, userId: activeUserId }),
+    () => kpiRepository.getPositions({ periodId, user: activeUser ?? undefined }),
     [periodId, activeUserId],
   );
   const projectState = useAsyncData(
-    () => kpiRepository.getProjectDashboard({ periodId, discipline: 'ALL', userId: activeUserId }),
+    () => kpiRepository.getProjectDashboard({ periodId, discipline: 'ALL', user: activeUser ?? undefined }),
     [periodId, activeUserId],
   );
   const execState = useAsyncData(
-    () => kpiRepository.getExecutiveDashboard({ periodId, userId: activeUserId }),
+    () => kpiRepository.getExecutiveDashboard({ periodId, user: activeUser ?? undefined }),
     [periodId, activeUserId],
   );
   const qualityState = useAsyncData(
-    () => kpiRepository.getModelQuality({ periodId, userId: activeUserId }),
+    () => kpiRepository.getModelQuality({ periodId, user: activeUser ?? undefined }),
     [periodId, activeUserId],
   );
 
@@ -63,21 +65,37 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
       /* bộ nhớ cục bộ không khả dụng: chỉ nhớ trong phiên */
     }
     setPickerOpen(false);
-    navigate('vi-tri', { ky: periodId, vt: code, ng: demoUsersFor(code)[0]?.id });
+    setRenameOpen(false);
+    navigate('vi-tri', { ky: periodId, vt: code });
   };
 
-  const openRolePicker = () => setPickerOpen(true);
+  const confirmName = (name: string) => {
+    const cleaned = normalizeFullName(name);
+    if (!activeRoleCode || !cleaned) return;
+    setRenameOpen(false);
+    navigate('vi-tri', { ky: periodId, vt: activeRoleCode, ten: cleaned });
+  };
+
+  const backToRoles = () => {
+    setRenameOpen(false);
+    setPickerOpen(true);
+    navigate('vi-tri', { ky: periodId });
+  };
+
+  const openRolePicker = () => {
+    setRenameOpen(false);
+    setPickerOpen(true);
+  };
   const closeRolePicker = () => {
     if (activeRoleCode) setPickerOpen(false);
   };
 
-  const setUser = (userId: string) => {
-    if (!activeRoleCode) return;
-    navigate('vi-tri', { ky: periodId, vt: activeRoleCode, ng: userId });
-  };
-
   const setPeriod = (value: string) => {
-    navigate('vi-tri', { ky: value, vt: activeRoleCode ?? undefined, ng: activeUser?.id });
+    navigate('vi-tri', {
+      ky: value,
+      vt: activeRoleCode ?? undefined,
+      ten: activeName ?? undefined,
+    });
   };
 
   const refreshAll = () => {
@@ -87,19 +105,52 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
     qualityState.refresh();
   };
 
+  const needsName = Boolean(activeRoleCode) && !activeName;
+  const activeRole = activeRoleCode ? POSITION_BY_CODE[activeRoleCode] : undefined;
+  const nameModal =
+    activeRole && (needsName || renameOpen) ? (
+      <NamePrompt
+        key={`${activeRole.code}-${needsName ? 'enter' : 'rename'}`}
+        roleCode={activeRole.code}
+        roleName={activeRole.name}
+        initialName={needsName ? '' : activeName ?? ''}
+        canClose={!needsName}
+        onConfirm={confirmName}
+        onClose={() => setRenameOpen(false)}
+        onBack={needsName ? backToRoles : undefined}
+      />
+    ) : null;
+
+  if (needsName) {
+    return (
+      <>
+        <div className="page">
+          <DashboardSkeleton />
+        </div>
+        {nameModal}
+      </>
+    );
+  }
+
   if (positionsState.error && !positionsState.data) {
     return (
-      <div className="page">
-        <ErrorState message={positionsState.error} />
-      </div>
+      <>
+        <div className="page">
+          <ErrorState message={positionsState.error} />
+        </div>
+        {nameModal}
+      </>
     );
   }
 
   if (positionsState.loading || !positionsState.data) {
     return (
-      <div className="page">
-        <DashboardSkeleton />
-      </div>
+      <>
+        <div className="page">
+          <DashboardSkeleton />
+        </div>
+        {nameModal}
+      </>
     );
   }
 
@@ -115,9 +166,12 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
 
   if (dataError) {
     return (
-      <div className="page">
-        <ErrorState message={String(dataError)} />
-      </div>
+      <>
+        <div className="page">
+          <ErrorState message={String(dataError)} />
+        </div>
+        {nameModal}
+      </>
     );
   }
 
@@ -130,9 +184,12 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
     !qualityState.data
   ) {
     return (
-      <div className="page">
-        <DashboardSkeleton />
-      </div>
+      <>
+        <div className="page">
+          <DashboardSkeleton />
+        </div>
+        {nameModal}
+      </>
     );
   }
 
@@ -143,9 +200,8 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
         project={projectState.data}
         exec={execState.data}
         quality={qualityState.data}
-        users={roleUsers}
-        activeUserId={activeUserId ?? null}
-        onUserChange={setUser}
+        user={activeUser}
+        onChangeName={() => setRenameOpen(true)}
         periodId={periodId}
         periods={periods}
         updatedAt={positions.meta.updatedAt}
@@ -169,6 +225,7 @@ export function PositionsPage({ periodOptions }: PositionsPageProps) {
           onClose={closeRolePicker}
         />
       ) : null}
+      {nameModal}
     </>
   );
 }

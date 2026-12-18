@@ -669,11 +669,11 @@ export interface KpiRepository {
   getProjectDashboard(params: {
     periodId: string;
     discipline: Discipline | 'ALL';
-    userId?: string;
+    user?: DemoUser;
   }): Promise<ProjectDashboardView>;
-  getExecutiveDashboard(params: { periodId: string; userId?: string }): Promise<ExecutiveDashboardView>;
+  getExecutiveDashboard(params: { periodId: string; user?: DemoUser }): Promise<ExecutiveDashboardView>;
   getMyTasks(params: { periodId: string }): Promise<MyTasksView>;
-  getModelQuality(params: { periodId: string; userId?: string }): Promise<ModelQualityView>;
+  getModelQuality(params: { periodId: string; user?: DemoUser }): Promise<ModelQualityView>;
   getSearchIndex(params: { periodId: string }): Promise<SearchView>;
-  getPositions(params: { periodId: string; userId?: string }): Promise<PositionsView>;
+  getPositions(params: { periodId: string; user?: DemoUser }): Promise<PositionsView>;
 }

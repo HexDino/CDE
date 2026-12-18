@@ -7,7 +7,7 @@ Bản dựng giao diện dashboard theo bộ tài liệu phân tích chỉ số 
 ```bash
 npm install
 npm run dev        # http://127.0.0.1:5180
-npm test           # 29 test node:test trên domain, fixture và xuất báo cáo
+npm test           # 30 test node:test trên domain, fixture và xuất báo cáo
 npm run lint       # oxlint
 npm run build      # tsc -b && vite build -> dist/
 ```
@@ -22,7 +22,7 @@ Yêu cầu Node ≥ 22 (đã chạy và kiểm chứng trên Node 24). Cổng de
 | `#/tong-cong-ty` | Hoàn chỉnh | Dashboard điều hành: 4 thẻ tổng hợp, ma trận 7 chỉ số × 6 dự án (tô màu theo ngưỡng), hàng đợi theo trung tâm, xu hướng 8 tuần, drill từ thẻ/tế bào ma trận, xuất CSV ma trận |
 | `#/dinh-nghia-chi-so` | Hoàn chỉnh | 7 phiếu định nghĩa chỉ số: công thức, ngưỡng, đích khoan sâu, chủ sở hữu, tần suất |
 | `#/cong-viec-cua-toi` | Hoàn chỉnh | Công việc của tôi (My Tasks) theo vai trò minh họa `KS_TH · TT Cầu`: 4 thẻ tóm tắt (quá hạn, chờ xử lý, bị trả lại, vấn đề được giao), hàng đợi hợp nhất có tìm kiếm nhanh (bỏ dấu), chip lọc theo loại (chip đếm 0 bị vô hiệu) + lọc bộ môn/cổng (chỉ liệt kê cổng có dữ liệu) + sắp xếp (bấm tiêu đề cột; trên mobile dùng dropdown Sắp xếp trong khay "Bộ lọc" thu gọn), phân trang chọn 10/15/25/50 dòng mỗi trang (Trước/Sau), cột Trạng thái gộp badge theo loại (Vấn đề quá hạn/đang mở, Chờ xử lý dùng tông cảnh báo), cột Thời gian xử lý (giá trị dạng ngày kèm "Trả lại dd/mm/yyyy" cho hồ sơ trả lại), chip vai trò ghi rõ "Kỹ sư thiết kế · TT Cầu", tiêu đề bảng cột dính khi cuộn ở màn rộng, bấm thẻ/dòng mở bản ghi gốc |
-| `#/vi-tri` | Hoàn chỉnh | Khi mở web tự hiện **popup chọn vai trò** (24 mã vị trí, 5 nhóm theo tài liệu, tìm kiếm/lọc nhóm, mở lại vai trò gần đây; bắt buộc chọn một vai trò trước khi vào dashboard); chọn xong popup đóng và mở **dashboard riêng theo đúng đối tượng người dùng**: mỗi vị trí có 4 chỉ số trọng tâm, 2–4 panel nghiệp vụ (danh sách, thanh ngang, bảng, checklist) và biểu đồ sâu khác nhau; mỗi vị trí có **3 hồ sơ người dùng demo** (chọn trên thanh "Hồ sơ demo") với bộ bản ghi gốc, KPI, biểu đồ và danh sách khác nhau theo người dùng và kỳ; 24 workspace khác nhau hoàn toàn (ví dụ TGD có ma trận dự án + xu hướng 8 tuần + hàng đợi trung tâm; QLCL có chất lượng theo bộ môn + hồ sơ KCS bị trả lại + Pareto lý do; BIM_MGR có file IFC cần sửa + bộ quy tắc; KS_TH có việc chờ tôi xử lý + hồ sơ bị trả lại; nhóm thầu phụ/thẩm tra/thẩm định có portal phạm vi truy cập và checklist riêng), số liệu lọc theo phạm vi vai trò và khoan sâu 100% ra bản ghi gốc; nút "Đổi vai trò" mở lại popup trên dashboard hiện tại (đóng được nếu giữ vai trò cũ); đối chiếu bảng 25 role ERP–CDE (vai trò Chủ đầu tư ngoài hệ thống không tính vào 24 vị trí) |
+| `#/vi-tri` | Hoàn chỉnh | Khi mở web tự hiện **popup chọn vai trò** (24 mã vị trí, 5 nhóm theo tài liệu, tìm kiếm/lọc nhóm, mở lại vai trò gần đây; bắt buộc chọn một vai trò trước khi vào dashboard); với **cả 24 vai trò**, chọn vai trò xong (hoặc mở thẳng link có `vt` mà chưa có `ten`) sẽ hiện **popup nhập họ và tên** bắt buộc trước khi dashboard xuất hiện — họ tên được chuẩn hóa, lưu trên URL (`ten`), hiển thị ở thanh "Người dùng" và chú thích cuối trang, bấm vào thẻ người dùng mở lại popup đã điền sẵn để **đổi họ tên** (dữ liệu và KPI đổi theo); họ tên + vai trò + kỳ quyết định bộ bản ghi gốc mock (mỗi người dùng một bộ số liệu khác, vẫn đủ UAT-12) và dashboard **riêng theo đúng đối tượng người dùng**: mỗi vị trí có 4 chỉ số trọng tâm, 2–4 panel nghiệp vụ (danh sách, thanh ngang, bảng, checklist) và biểu đồ sâu khác nhau; 24 workspace khác nhau hoàn toàn (ví dụ TGD có ma trận dự án + xu hướng 8 tuần + hàng đợi trung tâm; QLCL có chất lượng theo bộ môn + hồ sơ KCS bị trả lại + Pareto lý do; BIM_MGR có file IFC cần sửa + bộ quy tắc; KS_TH có việc chờ tôi xử lý + hồ sơ bị trả lại; nhóm thầu phụ/thẩm tra/thẩm định có portal phạm vi truy cập và checklist riêng), số liệu lọc theo phạm vi vai trò và khoan sâu 100% ra bản ghi gốc; nút "Đổi vai trò" mở lại popup trên dashboard hiện tại (đóng được nếu giữ vai trò cũ; chọn vai trò mới sẽ hỏi lại họ tên); đối chiếu bảng 25 role ERP–CDE (vai trò Chủ đầu tư ngoài hệ thống không tính vào 24 vị trí) |
 | `#/chat-luong-mo-hinh` | Hoàn chỉnh | Bảng theo dõi chất lượng mô hình (S9): 4 thẻ tóm tắt (đặt tên/siêu dữ liệu, IFC đạt quy tắc TEDI-CS, lỗi chặn/1.000 đối tượng, vấn đề mở), chất lượng theo bộ môn, bộ quy tắc, file IFC lỗi chặn, hồ sơ bị chặn khi nộp; ghi rõ va chạm/TEDI-CS thuộc 2027 |
 | `#/tim-kiem` | Hoàn chỉnh | Tìm kiếm toàn cục 217 bản ghi (hồ sơ nộp 125, bị trả lại 32, quá hạn 6, mô hình IFC 31, issue 23): lọc theo loại, bộ môn, cổng kiểm soát; kết quả hiển thị từng lô 20, bấm dòng mở bản ghi gốc |
 
@@ -41,7 +41,7 @@ src/
     types.ts         # Kiểu dữ liệu: bản ghi gốc, view dashboard, KpiRepository
     kpiDefinitions.ts# Định nghĩa KPI-01…07, cổng C1–C9, nhãn bộ môn, lý do R01–R05
     roles.ts         # Danh mục 24 mã vị trí (5 nhóm), 8 dashboard theo vai trò, quyền/nhiệm vụ
-    demoUsers.ts     # 72 hồ sơ người dùng demo (3 người dùng mỗi vị trí, tên và đơn vị riêng)
+    demoUsers.ts     # Hồ sơ theo họ tên đã nhập (makeCustomUser + pool đơn vị theo vai trò) và 72 hồ sơ mẫu (3 người dùng mỗi vị trí)
     roleWorkspaces.ts # Dựng workspace riêng cho từng vị trí: 4 chỉ số trọng tâm, panel nghiệp vụ, biểu đồ sâu
     evaluate.ts      # Tính KPI, ngưỡng/màu, S-curve + dự báo, gate queue, Pareto, drill map
     pages.ts         # Dựng view cho Công việc của tôi, Chất lượng mô hình (S9), chỉ mục Tìm kiếm
@@ -50,12 +50,12 @@ src/
     evaluate.test.mjs
     pages.test.mjs   # Khóa bất biến UAT-12 cho 3 trang bổ sung
     positions.test.mjs # Khóa danh mục 24 vị trí, 24 workspace khác nhau, drill ref hợp lệ và bất biến UAT-12
-    demoUsers.test.mjs # Khóa 72 hồ sơ demo và dữ liệu khác nhau giữa 3 người dùng cùng vai trò
+    demoUsers.test.mjs # Khóa 72 hồ sơ mẫu và hồ sơ theo họ tên nhập (dữ liệu khác nhau, UAT-12)
     trends.test.mjs  # Khóa xu hướng 8 tuần khớp KPI, hàng đợi và chất lượng dữ liệu kỳ đang xem
   data/
     repository.ts    # Điểm chọn nguồn dữ liệu duy nhất
     mock/fixtures.ts # Bản ghi gốc mô phỏng 3 kỳ, 6 dự án điều hành
-    mock/userVariants.ts # Sinh bộ bản ghi rỗng theo người dùng/kỳ: đúng hạn, KCS, vòng trình, quá hạn, naming, IFC, hàng đợi, trả lại, vấn đề, MIDP, điều hành
+    mock/userVariants.ts # Sinh bộ bản ghi rỗng theo họ tên người dùng/kỳ: đúng hạn, KCS, vòng trình, quá hạn, naming, IFC, hàng đợi, trả lại, vấn đề, MIDP, điều hành
     mock/mockRepository.ts
     httpRepository.ts# Adapter HTTP cùng interface KpiRepository
   lib/
@@ -65,6 +65,7 @@ src/
   hooks/useAsyncData.ts
   theme/ThemeContext.tsx
   components/        # AppShell (sidebar + khung nội dung), ui/ (Drawer, SelectField, Panel, StatusBadge, States),
+                     # role/ (RoleChooser, NamePrompt nhập họ tên trước khi mở dashboard, RoleDashboard),
                      # charts/ (SVG thuần), dashboard/ (AttentionBand, KpiCard dạng dòng sổ, GateFlowPanel, ReturnReasonPanel, DrilldownDrawer)
   pages/             # ProjectDashboardPage, ExecutiveDashboardPage, MyTasksPage, PositionsPage, SearchPage, ModelQualityPage, DefinitionsPage
   styles/

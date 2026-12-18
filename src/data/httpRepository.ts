@@ -1,4 +1,5 @@
 import type {
+  DemoUser,
   Discipline,
   DisciplineOption,
   ExecutiveDashboardView,
@@ -18,12 +19,12 @@ import type {
  * Hợp đồng dự kiến:
  *   GET {base}/api/v1/dashboard/periods
  *   GET {base}/api/v1/dashboard/disciplines
- *   GET {base}/api/v1/dashboard/project?period={id}&discipline={ALL|CAU|DUONG|HAM}&user={userId}
- *   GET {base}/api/v1/dashboard/executive?period={id}&user={userId}
+ *   GET {base}/api/v1/dashboard/project?period={id}&discipline={ALL|CAU|DUONG|HAM}&user={user.id}
+ *   GET {base}/api/v1/dashboard/executive?period={id}&user={user.id}
  *   GET {base}/api/v1/dashboard/my-tasks?period={id}
- *   GET {base}/api/v1/dashboard/model-quality?period={id}&user={userId}
+ *   GET {base}/api/v1/dashboard/model-quality?period={id}&user={user.id}
  *   GET {base}/api/v1/dashboard/search?period={id}
- *   GET {base}/api/v1/dashboard/positions?period={id}&user={userId}
+ *   GET {base}/api/v1/dashboard/positions?period={id}&user={user.id}
  */
 export class HttpKpiRepository implements KpiRepository {
   private readonly baseUrl: string;
@@ -54,16 +55,16 @@ export class HttpKpiRepository implements KpiRepository {
   getProjectDashboard(params: {
     periodId: string;
     discipline: Discipline | 'ALL';
-    userId?: string;
+    user?: DemoUser;
   }): Promise<ProjectDashboardView> {
     const qs = new URLSearchParams({ period: params.periodId, discipline: params.discipline });
-    if (params.userId) qs.set('user', params.userId);
+    if (params.user) qs.set('user', params.user.id);
     return this.getJson<ProjectDashboardView>(`/api/v1/dashboard/project?${qs.toString()}`);
   }
 
-  getExecutiveDashboard(params: { periodId: string; userId?: string }): Promise<ExecutiveDashboardView> {
+  getExecutiveDashboard(params: { periodId: string; user?: DemoUser }): Promise<ExecutiveDashboardView> {
     const qs = new URLSearchParams({ period: params.periodId });
-    if (params.userId) qs.set('user', params.userId);
+    if (params.user) qs.set('user', params.user.id);
     return this.getJson<ExecutiveDashboardView>(`/api/v1/dashboard/executive?${qs.toString()}`);
   }
 
@@ -72,9 +73,9 @@ export class HttpKpiRepository implements KpiRepository {
     return this.getJson<MyTasksView>(`/api/v1/dashboard/my-tasks?${qs.toString()}`);
   }
 
-  getModelQuality(params: { periodId: string; userId?: string }): Promise<ModelQualityView> {
+  getModelQuality(params: { periodId: string; user?: DemoUser }): Promise<ModelQualityView> {
     const qs = new URLSearchParams({ period: params.periodId });
-    if (params.userId) qs.set('user', params.userId);
+    if (params.user) qs.set('user', params.user.id);
     return this.getJson<ModelQualityView>(`/api/v1/dashboard/model-quality?${qs.toString()}`);
   }
 
@@ -83,9 +84,9 @@ export class HttpKpiRepository implements KpiRepository {
     return this.getJson<SearchView>(`/api/v1/dashboard/search?${qs.toString()}`);
   }
 
-  getPositions(params: { periodId: string; userId?: string }): Promise<PositionsView> {
+  getPositions(params: { periodId: string; user?: DemoUser }): Promise<PositionsView> {
     const qs = new URLSearchParams({ period: params.periodId });
-    if (params.userId) qs.set('user', params.userId);
+    if (params.user) qs.set('user', params.user.id);
     return this.getJson<PositionsView>(`/api/v1/dashboard/positions?${qs.toString()}`);
   }
 }
