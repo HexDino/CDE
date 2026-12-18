@@ -560,6 +560,7 @@ export interface PositionRoleView {
   role: PositionRole;
   summary: PositionSummary;
   drill: Record<PositionCategory, DrilldownPayload>;
+  workspace: RoleWorkspace;
 }
 
 export interface RoleTrendPoint {
@@ -576,6 +577,82 @@ export interface RoleTrendsView {
   meta: ProjectDataset['meta'];
   periodLabel: string;
   points: RoleTrendPoint[];
+}
+
+export type RoleDrillRef =
+  | { scope: 'role'; category: PositionCategory }
+  | { scope: 'project'; key: string }
+  | { scope: 'quality'; key: 'naming' | 'ifc' | 'issues' | 'failed_ifc' | 'blocked_naming' }
+  | { scope: 'exec'; key: string };
+
+export type RoleVisualId =
+  | 'trends'
+  | 'scurve'
+  | 'matrix'
+  | 'queue'
+  | 'returns'
+  | 'gates'
+  | 'quality'
+  | 'rules';
+
+export interface RoleMetricCard {
+  key: string;
+  label: string;
+  value: string;
+  unit?: string;
+  sub: string;
+  tone?: StatusLevel;
+  drill?: RoleDrillRef;
+}
+
+export interface RoleListItem {
+  id: string;
+  title: string;
+  meta: string;
+  side?: string;
+  status?: string;
+  tone?: StatusLevel;
+  drill?: RoleDrillRef;
+}
+
+export interface RoleBarItem {
+  label: string;
+  value: number;
+  sub?: string;
+  tone?: StatusLevel;
+  drill?: RoleDrillRef;
+}
+
+export interface RoleTableRow {
+  id: string;
+  cells: string[];
+  tone?: StatusLevel;
+}
+
+export type RolePanelBody =
+  | { kind: 'list'; items: RoleListItem[]; emptyText: string; limit?: number; moreText?: string }
+  | { kind: 'bars'; items: RoleBarItem[]; totalLabel?: string; totalValue?: string; unit?: string }
+  | {
+      kind: 'table';
+      columns: string[];
+      align?: ('left' | 'right' | 'center')[];
+      rows: RoleTableRow[];
+    }
+  | { kind: 'checks'; items: { label: string; sub?: string; tone?: StatusLevel }[] };
+
+export interface RolePanelSpec {
+  key: string;
+  title: string;
+  meta?: string;
+  span: 'full' | 'half';
+  body: RolePanelBody;
+  action?: { label: string; drill: RoleDrillRef };
+}
+
+export interface RoleWorkspace {
+  metrics: RoleMetricCard[];
+  panels: RolePanelSpec[];
+  visuals: RoleVisualId[];
 }
 
 export interface KpiRepository {

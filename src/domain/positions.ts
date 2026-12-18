@@ -1,5 +1,6 @@
 import { DISCIPLINE_LABELS, GATE_MAP, RETURN_REASON_LABELS } from './kpiDefinitions.ts';
 import { fmtDate, fmtInt, fmtNum } from './evaluate.ts';
+import { buildRoleWorkspace } from './roleWorkspaces.ts';
 import { POSITION_ROLES, positionName } from './roles.ts';
 import type {
   DrilldownPayload,
@@ -214,9 +215,13 @@ function buildDrills(role: PositionRole, ds: ProjectDataset, periodLabel: string
 }
 
 export function buildPositionsView(ds: ProjectDataset, periodLabel: string): PositionsView {
-  const roles: PositionRoleView[] = POSITION_ROLES.map((role) => ({
-    role,
-    ...buildDrills(role, ds, periodLabel),
-  }));
+  const roles: PositionRoleView[] = POSITION_ROLES.map((role) => {
+    const drills = buildDrills(role, ds, periodLabel);
+    return {
+      role,
+      ...drills,
+      workspace: buildRoleWorkspace(role, ds, drills.summary, drills.drill),
+    };
+  });
   return { meta: ds.meta, periodLabel, roles };
 }

@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPositionsView } from './positions.ts';
+import { buildProjectView, buildExecutiveView } from './evaluate.ts';
+import { buildModelQualityView } from './pages.ts';
+import { buildExecutiveDataset } from '../data/mock/fixtures.ts';
 import {
   POSITION_BY_CODE,
   POSITION_GROUPS,
   POSITION_ROLES,
   ROLE_DASHBOARDS,
   ROLE_DASHBOARD_BY_ID,
-  ROLE_LAYOUTS,
   positionName,
-  roleLayout,
 } from './roles.ts';
 import { buildProjectDataset } from '../data/mock/fixtures.ts';
 
@@ -65,37 +66,36 @@ test('position summaries match their drill-down rows (UAT-12)', () => {
   }
 });
 
-test('every position has a distinct dashboard layout', () => {
-  const allowed = new Set([
-    'scoped',
-    'kpis',
-    'attention',
-    'scurve',
-    'gates',
-    'returns',
-    'exec',
-    'trend',
-    'queue',
-    'matrix',
-    'quality',
-    'rules',
-    'issues',
-    'records',
-    'permissions',
-    'links',
-  ]);
-  assert.equal(Object.keys(ROLE_LAYOUTS).length, 24);
-  const signatures = POSITION_ROLES.map((role) => {
-    const layout = roleLayout(role.code);
-    assert.ok(Array.isArray(ROLE_LAYOUTS[role.code]) && layout.length >= 3, `${role.code} thiếu bố cục`);
-    for (const block of layout) assert.ok(allowed.has(block), `${role.code} có khối lạ: ${block}`);
-    assert.equal(new Set(layout).size, layout.length, `${role.code} lặp khối`);
-    return layout.join('>');
+test('every position has a distinct role-specific dashboard workspace', () => {
+  const view = buildPositionsView(T51, T51.meta.periodLabel);
+  assert.equal(view.roles.length, 24);
+  const signatures = view.roles.map(({ role, workspace }) => {
+    assert.equal(workspace.metrics.length, 4, `${role.code} phải có 4 chỉ số trọng tâm`);
+    assert.ok(workspace.panels.length >= 2, `${role.code} phải có ít nhất 2 panel nghiệp vụ`);
+    for (const item of workspace.metrics) {
+      assert.ok(item.label.length > 0 && item.value.length > 0 && item.sub.length > 0, `${role.code} thiếu nhãn chỉ số`);
+    }
+    for (const spec of workspace.panels) {
+      assert.ok(spec.key.length > 0 && spec.title.length > 0, `${role.code} thiếu tiêu đề panel`);
+      if (spec.body.kind === 'list') {
+        assert.ok(spec.body.emptyText.length > 0, `${role.code} thiếu mô tả danh sách trống`);
+        assert.equal(new Set(spec.body.items.map((item) => item.id)).size, spec.body.items.length);
+      }
+      if (spec.body.kind === 'bars' || spec.body.kind === 'table' || spec.body.kind === 'checks') {
+        assert.ok(spec.body.items?.length || spec.body.rows?.length || spec.body.items?.length, `${role.code} panel rỗng`);
+      }
+    }
+    return [
+      workspace.metrics.map((item) => item.label).join('|'),
+      workspace.panels.map((spec) => spec.key).join(','),
+      workspace.visuals.join(','),
+    ].join('::');
   });
-  assert.equal(new Set(signatures).size, 24);
+  assert.equal(new Set(signatures).size, 24, '24 vai trò phải có dashboard khác nhau');
+  assert.equal(new Set(view.roles.map(({ workspace }) => workspace.metrics.map((item) => item.label).join('|'))).size, 24);
 });
 
-test('silent positions still have a layout and permissions', () => {
+test('silent positions still have a workspace and permissions', () => {
   const view = buildPositionsView(T51, T51.meta.periodLabel);
   for (const item of view.roles) {
     assert.ok(item.role.permissions.length > 0, item.role.code);
@@ -148,4 +148,36 @@ test('scope rules derive counts from raw records without inflating them', () => 
 
   const subcontractor = byCode.LD_TP;
   assert.deepEqual(subcontractor.summary, { overdue: 0, pending: 0, issues: 0, returns: 0 });
+});
+
+test('every role workspace link resolves to an existing drill-down list', () => {
+  for (const ds of [T51, T50]) {
+    const project = buildProjectView(ds, null, 'ALL');
+    const exec = buildExecutiveView(buildExecutiveDataset(ds.meta.periodId));
+    const quality = buildModelQualityView(ds, ds.meta.periodLabel);
+    const view = buildPositionsView(ds, ds.meta.periodLabel);
+    for (const roleView of view.roles) {
+      const refs = [
+        ...roleView.workspace.metrics.map((item) => item.drill),
+        ...roleView.workspace.panels.flatMap((spec) => [
+          spec.action?.drill,
+          ...(spec.body.kind === 'list' ? spec.body.items.map((item) => item.drill) : []),
+          ...(spec.body.kind === 'bars' ? spec.body.items.map((item) => item.drill) : []),
+        ]),
+      ].filter(Boolean);
+      assert.ok(refs.length > 0, `${roleView.role.code} thiếu liên kết khoan sâu`);
+      for (const ref of refs) {
+        const found =
+          ref.scope === 'role'
+            ? Boolean(roleView.drill[ref.category])
+            : ref.scope === 'project'
+              ? Boolean(project.drill[ref.key])
+              : ref.scope === 'quality'
+                ? Boolean(quality.drill[ref.key])
+                : Boolean(exec.drill[ref.key]);
+        assert.ok(found, `${roleView.role.code} trỏ tới drill không tồn tại: ${JSON.stringify(ref)}`);
+      }
+      assert.doesNotMatch(JSON.stringify(roleView.workspace), /NaN|undefined/);
+    }
+  }
 });
