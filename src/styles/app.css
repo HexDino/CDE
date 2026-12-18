@@ -5273,13 +5273,6 @@ p {
   white-space: nowrap;
 }
 
-.role-picker__foot-hint {
-  margin-right: auto;
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-  color: var(--color-muted);
-}
-
 @keyframes role-picker-fade {
   from {
     opacity: 0;
@@ -5364,10 +5357,6 @@ p {
 
   .role-picker__foot {
     padding: var(--space-2) var(--space-4);
-  }
-
-  .role-picker__foot-hint {
-    display: none;
   }
 
   .role-picker__foot-count {

@@ -7,7 +7,6 @@ import {
   ROLE_DASHBOARD_BY_ID,
   positionLabel,
 } from '../../domain/roles';
-import { roleScopeLevel, type RoleScopeLevel } from '../../domain/roleScope';
 import type { PositionGroupId, PositionRoleView } from '../../domain/types';
 
 interface RoleChooserProps {
@@ -26,15 +25,6 @@ const GROUP_FILTERS: { value: 'ALL' | PositionGroupId; label: string }[] = [
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-const SCOPE_LEVEL_SHORT: Record<RoleScopeLevel, string> = {
-  'toan-tct': 'Toàn TCT',
-  'du-an': 'Dự án',
-  'bo-mon': 'Bộ môn',
-  'don-vi': 'Đơn vị',
-  'ca-nhan': 'Cá nhân',
-  'goi-ngoai': 'Gói ngoài',
-};
 
 function norm(value: string): string {
   return value
@@ -232,7 +222,6 @@ export function RoleChooser({
               {visible.map((item) => {
                 const { role } = item;
                 const primary = ROLE_DASHBOARD_BY_ID[role.dashboards[0]];
-                const scopeLevel = roleScopeLevel(role);
                 const isActive = role.code === activeCode;
                 const isRecent = role.code === lastRoleCode;
                 return (
@@ -242,8 +231,7 @@ export function RoleChooser({
                     role="listitem"
                     className={`role-choice role-choice--compact${isActive ? ' is-current' : ''}${isRecent ? ' is-recent' : ''}`}
                     onClick={() => onChoose(role.code)}
-                    aria-label={`${role.code} · ${role.name}. Phạm vi ${SCOPE_LEVEL_SHORT[scopeLevel]}: ${role.scope}. ${primary?.label ?? ''}. Mở dashboard vai trò`}
-                    title={`${role.scope} · ${role.mission}`}
+                    aria-label={`${role.code} · ${role.name}. ${primary?.label ?? ''}. Mở dashboard vai trò`}
                   >
                     <span className="role-choice__top">
                       <span className="role-choice__code">{role.code}</span>
@@ -251,10 +239,7 @@ export function RoleChooser({
                     </span>
                     <span className="role-choice__name">{role.name}</span>
                     <span className="role-choice__bottom">
-                      <span className="role-choice__recent">
-                        {isActive ? 'Đang xem · ' : ''}
-                        <span className="role-choice__scope">Phạm vi: {SCOPE_LEVEL_SHORT[scopeLevel]}</span>
-                      </span>
+                      <span className="role-choice__recent">{isActive ? 'Đang xem' : ''}</span>
                       <span className="role-choice__go" aria-hidden="true">
                         <Icon name="arrowRight" size={14} />
                       </span>
@@ -267,9 +252,6 @@ export function RoleChooser({
         </div>
 
         <footer className="role-picker__foot">
-          <span className="role-picker__foot-hint">
-            Phạm vi dữ liệu theo vai trò: Toàn TCT → Dự án → Bộ môn → Đơn vị → Cá nhân → Gói ngoài
-          </span>
           <span className="role-picker__foot-count tabular">
             {visible.length} / {roles.length} vị trí
           </span>
